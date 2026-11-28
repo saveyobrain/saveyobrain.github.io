@@ -10,7 +10,10 @@ export interface WaveConfig {
   maxValue: number;
   /** Units per second toward the station. */
   speed: number;
-  /** Chance (0..1) to include a shield bonus target in the wave. */
+  /**
+   * Chance (0..1) of an extra life when the player already holds 3 and the cap is higher.
+   * Shield pickups are scheduled separately and grow with the wave.
+   */
   bonusChance: number;
   /**
    * Max live inbound asteroids (not counting split fragments mid-clear).
@@ -105,6 +108,15 @@ export function spawnValues(cfg: WaveConfig, rng: Rng): number[] {
 
 export function shouldSpawnBonus(cfg: WaveConfig, rng: Rng): boolean {
   return cfg.bonusChance > 0 && rng.chance(cfg.bonusChance);
+}
+
+/**
+ * Shield pickups offered this wave. One from the start, then another every three waves, at most four.
+ * Wave 1–3 → 1, 4–6 → 2, 7–9 → 3, 10 and after → 4.
+ */
+export function shieldSpawnCount(wave: number): number {
+  const w = Math.max(1, Math.floor(wave));
+  return Math.min(4, 1 + Math.floor((w - 1) / 3));
 }
 
 /**

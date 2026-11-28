@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerMode, hazardSpawnBlocked, lifeCap, waveConfig } from "../src/games/look-up/waves";
+import { answerMode, hazardSpawnBlocked, lifeCap, shieldSpawnCount, waveConfig } from "../src/games/look-up/waves";
 
 describe("look-up lives and hazard cap", () => {
   it("caps lives by wave", () => {
@@ -29,6 +29,19 @@ describe("look-up lives and hazard cap", () => {
       expect(cfg.maxValue).toBeGreaterThanOrEqual(24);
       expect(cfg.minValue).toBeLessThanOrEqual(8);
     }
+  });
+
+  it("offers more shields as the waves go on", () => {
+    expect(shieldSpawnCount(1)).toBe(1);
+    expect(shieldSpawnCount(2)).toBe(1);
+    expect(shieldSpawnCount(3)).toBe(1);
+    expect(shieldSpawnCount(4)).toBe(2);
+    expect(shieldSpawnCount(6)).toBe(2);
+    expect(shieldSpawnCount(7)).toBe(3);
+    expect(shieldSpawnCount(9)).toBe(3);
+    expect(shieldSpawnCount(10)).toBe(4);
+    expect(shieldSpawnCount(18)).toBe(4);
+    expect(shieldSpawnCount(0)).toBe(1);
   });
 
   it("stops new asteroids once six hazards are in play", () => {

@@ -143,8 +143,20 @@ export function choiceOptions(n: number, count: number, rng: Rng): number[] {
 }
 
 /**
+ * An asteroid reaching the station. One held shield is spent and the life stays.
+ * With no shield, the station loses a life. No score either way.
+ */
+export function applyHazardHit(
+  lives: number,
+  shields: number,
+): { lives: number; shields: number; absorbed: boolean } {
+  if (shields > 0) return { lives, shields: shields - 1, absorbed: true };
+  return { lives: lives - 1, shields, absorbed: false };
+}
+
+/**
  * What collecting a life or shield adds.
- * A shield always counts. A life at the cap is removed and adds nothing.
+ * A shield always counts. There is no shield cap. A life at the cap is removed and adds nothing.
  * No split score: that is only for a solved asteroid.
  */
 export function pickupReward(

@@ -9,6 +9,7 @@ import {
   hasChoiceMix,
   isValidSplit,
   leavesShards,
+  applyHazardHit,
   pickComposite,
   pickupReward,
   splitDivisors,
@@ -106,6 +107,13 @@ describe("look-up math", () => {
       expect(n).toBeGreaterThanOrEqual(4);
       expect(n).toBeLessThanOrEqual(40);
     }
+  });
+
+  it("spends one shield to absorb a station hit and keeps the life", () => {
+    expect(applyHazardHit(3, 2)).toEqual({ lives: 3, shields: 1, absorbed: true });
+    expect(applyHazardHit(3, 1)).toEqual({ lives: 3, shields: 0, absorbed: true });
+    expect(applyHazardHit(3, 0)).toEqual({ lives: 2, shields: 0, absorbed: false });
+    expect(applyHazardHit(1, 0)).toEqual({ lives: 0, shields: 0, absorbed: false });
   });
 
   it("grants a shield always and a life only under the cap", () => {

@@ -74,6 +74,8 @@ export interface BodyVisual {
   selected?: boolean;
   burning?: boolean;
   hitFlash?: number;
+  /** This burn was a shield absorb, not a station hit. */
+  absorbed?: boolean;
 }
 
 export interface ShotVisual {
@@ -131,6 +133,10 @@ const DECK_LIP_V = 0.2;
 const LABEL_PX = 256;
 /** Shared burn glow. One object, assigned by reference, so a crowd of shards does not allocate. */
 const BURN_EMISSIVE = new Color3(1, 0.55, 0.15);
+/** A shield spent the hit: the rock flares mint instead of burning orange. */
+const ABSORB_EMISSIVE = new Color3(0.35, 1, 0.72);
+const SHIELD_IDLE = new Color3(0.2, 0.95, 0.7);
+const SHIELD_FLASH = new Color3(0.8, 1, 0.92);
 /** A clean break can spawn a dozen meshes. Build a few per frame so that spike stays small. */
 const NEW_MESHES_PER_FRAME = 4;
 
@@ -235,6 +241,8 @@ export class SpaceView {
   private time = 0;
   private pulse = 0;
   private aimTarget: Vector3 | null = null;
+  /** Seconds left on the station-dome flash after a shield absorbs a hit. */
+  private shieldFlash = 0;
 
   constructor(private readonly scene: Scene) {
     scene.clearColor = new Color4(0.015, 0.03, 0.07, 1);
@@ -354,14 +362,20 @@ export class SpaceView {
       this.buildArtCannon(i, kit.hardpoints[i], kit, deck, deckW, deckH);
     }
 
-    const shield = CreateBox("shieldHint", { width: deckW * 0.66, height: 0.28, depth: 1.6 }, this.scene);
+    // A bubble in front of the deck. It only shows while a shield is held, so the cover is obvious.
+    const shield = CreateSphere("stationShield", { diameter: 8.4, segments: 16 }, this.scene);
     shield.parent = root;
-    shield.position = new Vector3(0, IMPACT_Y + 0.05, 0.05);
+    shield.position = new Vector3(0, IMPACT_Y + 2.35, -0.55);
+    shield.scaling.set(1.05, 0.55, 0.7);
+    shield.isPickable = false;
+    shield.isVisible = false;
     const shieldMat = new StandardMaterial("shieldMat", this.scene);
-    shieldMat.emissiveColor = new Color3(0.15, 0.85, 0.65);
-    shieldMat.alpha = 0.14;
-    shieldMat.wireframe = true;
+    shieldMat.diffuseColor = SHIELD_IDLE;
+    shieldMat.emissiveColor = SHIELD_IDLE;
+    shieldMat.alpha = 0.32;
+    shieldMat.backFaceCulling = true;
     shieldMat.disableLighting = true;
+    shieldMat.disableDepthWrite = true;
     shield.material = shieldMat;
     this.stationShield = shield;
 
@@ -695,7 +709,8 @@ export class SpaceView {
       if (b.kind === "asteroid") {
         const flash = b.hitFlash ?? 0;
         if (b.burning) {
-          if (mat.emissiveColor !== BURN_EMISSIVE) mat.emissiveColor = BURN_EMISSIVE;
+          const glow = b.absorbed ? ABSORB_EMISSIVE : BURN_EMISSIVE;
+          if (mat.emissiveColor !== glow) mat.emissiveColor = glow;
         } else if (flash > 0.001) {
           mesh.flashEmissive.set(
             mesh.baseEmissive.r + flash * 0.55,
@@ -751,6 +766,11 @@ export class SpaceView {
     }
   }
 
+  /** The dome flares when a held shield absorbs a rock. */
+  flashShield(): void {
+    this.shieldFlash = 0.45;
+  }
+
   update(dt: number, shieldCharges: number): void {
     this.time += dt;
     this.pulse += dt;
@@ -759,11 +779,19 @@ export class SpaceView {
       // Positive vOffset walks the field down the screen, toward the station.
       this.starTex.vOffset = (this.starTex.vOffset + dt * 0.006) % 1;
     }
+    if (this.shieldFlash > 0) this.shieldFlash = Math.max(0, this.shieldFlash - dt);
     if (this.stationShield) {
-      this.stationShield.scaling.y = 1 + Math.sin(this.pulse * 2.4) * 0.05;
-      this.stationShield.isVisible = shieldCharges > 0;
+      const flashing = this.shieldFlash > 0;
+      const show = shieldCharges > 0 || flashing;
+      this.stationShield.isVisible = show;
       const mat = this.stationShield.material as StandardMaterial;
-      mat.alpha = 0.12 + Math.min(0.2, shieldCharges * 0.07);
+      if (mat.emissiveColor !== (flashing ? SHIELD_FLASH : SHIELD_IDLE)) {
+        mat.emissiveColor = flashing ? SHIELD_FLASH : SHIELD_IDLE;
+      }
+      mat.alpha = flashing ? 0.62 : 0.28 + Math.min(0.16, Math.max(0, shieldCharges - 1) * 0.05);
+      const breathe = 1 + Math.sin(this.pulse * 2.2) * 0.025 + (flashing ? 0.1 : 0);
+      const charge = 1 + Math.min(3, Math.max(0, shieldCharges - 1)) * 0.05;
+      this.stationShield.scaling.set(1.05 * charge * breathe, 0.55 * charge * breathe, 0.7 * breathe);
     }
   }
 

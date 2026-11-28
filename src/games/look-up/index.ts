@@ -16,6 +16,7 @@ import { localizePath } from "../../i18n/locales";
 import { getActiveLocale, getStrings } from "../../i18n/strings";
 import { createLookUpHud } from "./hud";
 import {
+  applyHazardHit,
   applySplit,
   burnScore,
   burnsHarmlessly,
@@ -40,6 +41,7 @@ import {
   answerMode,
   hazardSpawnBlocked,
   lifeCap,
+  shieldSpawnCount,
   shouldSpawnBonus,
   spawnValues,
   startingLives,
@@ -70,6 +72,8 @@ interface Body {
   burning: boolean;
   burnTimer: number;
   hitFlash: number;
+  /** Shield spent this hit. The rock burns mint and the station keeps its life. */
+  absorbed?: boolean;
   /** Counts against wave concurrent cap (false for split shards). */
   inbound: boolean;
 }
@@ -138,8 +142,11 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   let pendingLabels: number[] = [];
   let pendingBonus = false;
   let pendingLife = false;
+  /** Shield pickups still to release this wave. */
+  let shieldsToRelease = 0;
   let spawnCooldown = 0;
   let lifeCooldown = 0;
+  let shieldCooldown = 0;
 
   const hud = createLookUpHud(() => togglePause());
   stage.append(hud.el);
@@ -325,12 +332,19 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       releasePickup("life");
       lifeCooldown = 1.2;
     }
-    if (pendingBonus && spawnCooldown <= 0 && !pickupInFlight("shield")) {
+    if (pendingBonus && lifeCooldown <= 0 && !pickupInFlight("life")) {
       pendingBonus = false;
       // Already at 3 but under the wave cap: this bonus is the extra life.
-      if (lives >= 3 && lives < maxLives && !pickupInFlight("life")) releasePickup("life");
-      else releasePickup("shield");
-      spawnCooldown = Math.max(spawnCooldown, activeCfg.spawnGap);
+      // Shields are their own queue, so this roll is no longer a shield.
+      if (lives >= 3 && lives < maxLives) {
+        releasePickup("life");
+        lifeCooldown = 1.2;
+      }
+    }
+    if (shieldsToRelease > 0 && shieldCooldown <= 0 && !pickupInFlight("shield")) {
+      shieldsToRelease -= 1;
+      releasePickup("shield");
+      shieldCooldown = Math.max(3.2, activeCfg.spawnGap * 2);
     }
   }
 
@@ -403,8 +417,11 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     pendingLabels = rng.shuffle(spawnValues(activeCfg, rng));
     pendingBonus = shouldSpawnBonus(activeCfg, rng);
     pendingLife = false;
+    shieldsToRelease = shieldSpawnCount(wave);
     spawnCooldown = 0;
     lifeCooldown = 0;
+    // Let the first rock appear, then the shield, so the two don't stack at the horizon.
+    shieldCooldown = 2.4;
     ensureLifePickup();
     // Release the first inbound immediately so play starts with something on screen.
     tryReleaseFromQueue();
@@ -640,12 +657,15 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       }
       return;
     }
-    if (shields > 0) {
-      shields -= 1;
+    const hit = applyHazardHit(lives, shields);
+    lives = hit.lives;
+    shields = hit.shields;
+    if (hit.absorbed) {
+      body.absorbed = true;
+      view.flashShield();
       syncHud();
       return;
     }
-    lives -= 1;
     syncHud();
     ensureLifePickup();
     if (lives <= 0) lose();
@@ -784,6 +804,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     if (state === "playing") {
       if (spawnCooldown > 0) spawnCooldown -= dt;
       if (lifeCooldown > 0) lifeCooldown -= dt;
+      if (shieldCooldown > 0) shieldCooldown -= dt;
       tryReleaseFromQueue();
       if (feedbackTimer > 0) {
         feedbackTimer -= dt;
@@ -800,7 +821,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       shots = shots.filter((s) => s.life > 0);
 
       const pickupFlying = bodies.some((b) => b.kind !== "asteroid" && !b.burning);
-      const queueEmpty = pendingLabels.length === 0 && !pendingBonus && !pendingLife && !pickupFlying;
+      const queueEmpty =
+        pendingLabels.length === 0 && shieldsToRelease === 0 && !pendingBonus && !pendingLife && !pickupFlying;
       if (
         queueEmpty &&
         activeThreats().length === 0 &&
@@ -828,6 +850,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       selected: b.id === selectedId,
       burning: b.burning,
       hitFlash: b.hitFlash,
+      absorbed: b.absorbed,
     }));
     view.syncBodies(visuals);
 
