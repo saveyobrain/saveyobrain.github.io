@@ -72,8 +72,6 @@ interface Body {
   burning: boolean;
   burnTimer: number;
   hitFlash: number;
-  /** Shield spent this hit. The rock burns mint and the station keeps its life. */
-  absorbed?: boolean;
   /** Counts against wave concurrent cap (false for split shards). */
   inbound: boolean;
 }
@@ -661,8 +659,6 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     lives = hit.lives;
     shields = hit.shields;
     if (hit.absorbed) {
-      body.absorbed = true;
-      view.flashShield();
       syncHud();
       return;
     }
@@ -850,7 +846,6 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       selected: b.id === selectedId,
       burning: b.burning,
       hitFlash: b.hitFlash,
-      absorbed: b.absorbed,
     }));
     view.syncBodies(visuals);
 
