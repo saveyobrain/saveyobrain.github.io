@@ -24,7 +24,7 @@ description: Навіщо існує Save Yo Brain — безкоштовний 
 
 ## Чат у Discord
 
-Хочете поговорити про ігри, поділитися ідеями чи просто привітатися? [Приєднуйтесь до Discord Save Yo Brain](https://discord.gg/v8EGtW688).
+Хочете поговорити про ігри, поділитися ідеями чи просто привітатися? [Приєднуйтесь до Discord Save Yo Brain](https://discord.gg/57xPDcpwnC).
 
 ## Підтримати проєкт
 
