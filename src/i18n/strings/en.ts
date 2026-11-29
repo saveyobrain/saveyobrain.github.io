@@ -96,4 +96,39 @@ export const en: Strings = {
       custom: "Practice chosen times tables. Easy maze, numbers grow with the level.",
     } satisfies Record<Difficulty, string>,
   },
+
+  lookUp: {
+    title: "Look UP",
+    pageTitle: "Look UP free divisor math game - Save Yo Brain",
+    // Later, if enemies are added: "Break asteroids and enemies."
+    description: "Protect the space station. Pick correct divisors. Break asteroids.",
+    introGoal: "Numbered asteroids fall toward your space station. Split them with the cannons before they hit the deck.",
+    introRules:
+      "Pick a proper divisor D of N (not 1, not N). A hit splits the rock into D pieces labeled N\u00f7D. Odd primes burn safely. Wrong picks ricochet. Shields and lives are numbered too: a proper divisor collects them, and so does landing on the station. Each held shield blocks one station hit.",
+    controls:
+      "Target: closest rock is auto-selected (tap a rock, shield, or life, or use arrows). Answer: keys 1-4 or tap. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
+    controlsEntry:
+      "Target: closest rock is auto-selected (tap a rock, shield, or life, or use arrows). Answer: type a divisor and press Fire or Enter. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
+    fire: "Fire",
+    divisorLabel: "Divisor",
+    wave: (n) => `Wave ${n}`,
+    score: (n) => `Score ${n}`,
+    lives: (n, max) => `\u2764 ${n}/${max}`,
+    shields: (n) => `\u{1F6E1} ${n}`,
+    taskPrompt: (n) => `${n} \u00f7 ?`,
+    lifePrompt: (n) => `Life ${n} \u00f7 ?`,
+    shieldPrompt: (n) => `Shield ${n} \u00f7 ?`,
+    pickTarget: "Select an asteroid",
+    waveClear: "Wave cleared!",
+    waveClearHint: "Next wave brings bigger rocks that fall a little faster.",
+    nextWave: "Next wave",
+    stationHit: "Station breached...",
+    stationHitHint: "Shields absorb one hit. Split rocks before they reach the station deck.",
+    difficultyHints: {
+      easy: "Very slow falls. Lives refill toward three, and later waves let you hold more.",
+      normal: "Steady falls, three lives. A correct divisor collects a shield or a life.",
+      hard: "Faster falls, larger numbers. Misses hurt more often.",
+      hardcore: "Few lives, relentless waves. Type a divisor, then Fire or Enter.",
+    },
+  },
 };

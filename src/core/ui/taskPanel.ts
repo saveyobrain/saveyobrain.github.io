@@ -18,7 +18,11 @@ export function createTaskPanel(onPick: (index: number) => void): TaskPanel {
   return {
     el,
     show(task) {
-      question.textContent = task.text.includes("=") ? `${task.text},  x = ?` : `${task.text} = ?`;
+      question.textContent = task.text.includes("?")
+        ? task.text
+        : task.text.includes("=")
+          ? `${task.text},  x = ?`
+          : `${task.text} = ?`;
       options.replaceChildren();
       options.dataset.count = String(task.options.length);
       buttons = task.options.map((value, i) => {
@@ -26,7 +30,7 @@ export function createTaskPanel(onPick: (index: number) => void): TaskPanel {
           "button",
           { class: "task-option", type: "button" },
           h("span", { class: "task-key" }, String(i + 1)),
-          h("span", { class: "task-value" }, String(value)),
+          h("span", { class: "task-value" }, task.labels?.[i] ?? String(value)),
         );
         btn.addEventListener("click", () => {
           btn.blur();

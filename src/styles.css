@@ -1010,6 +1010,11 @@ button {
   margin: 0 auto;
 }
 
+.task-options[data-count="1"] {
+  --cols: 1;
+  max-width: 280px;
+}
+
 .task-options[data-count="3"] {
   --cols: 3;
 }
@@ -1231,4 +1236,178 @@ button {
   from {
     opacity: 0;
   }
+}
+
+/* ---------- Look UP ---------- */
+
+.game-root.look-up {
+  background: #061018;
+}
+
+.game-root.look-up .hud-level,
+.game-root.look-up .hud-solves {
+  background: rgba(8, 22, 40, 0.78);
+  color: #e8f3ff;
+  box-shadow: 0 2px 12px rgba(0, 20, 40, 0.35);
+  border: 1px solid rgba(120, 180, 255, 0.22);
+}
+
+/* Lives / shields / score sit under the wave row, left side, so top-center entries stay clear. */
+.game-root.look-up .lup-status {
+  bottom: auto;
+  top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+  left: 12px;
+  right: auto;
+  transform: none;
+}
+
+.game-root.look-up .lup-lives.critical {
+  color: #ffb4b4;
+  border-color: rgba(255, 120, 120, 0.45);
+}
+
+.game-root.look-up .lup-shields.empty {
+  opacity: 0.55;
+}
+
+.game-root.look-up .hud-menu {
+  background: rgba(8, 22, 40, 0.85);
+  color: #e8f3ff;
+  border-color: rgba(120, 180, 255, 0.28);
+}
+
+.game-root.look-up .task-panel {
+  background: linear-gradient(180deg, #0b1a2c, #081420);
+  box-shadow: 0 -6px 24px rgba(0, 10, 30, 0.45);
+  color: #e8f3ff;
+}
+
+.game-root.look-up .task-question {
+  color: #f2f7ff;
+}
+
+.game-root.look-up .task-option {
+  background: #10243a;
+  border-color: #2a4d6e;
+  color: #f2f7ff;
+}
+
+.game-root.look-up .task-option:hover:not(:disabled) {
+  background: #173552;
+  border-color: #5ec8ff;
+}
+
+.game-root.look-up .task-key {
+  color: #8eb0cc;
+}
+
+.game-root.look-up .task-option.correct {
+  background: #163d2e;
+  border-color: #3dd68c;
+}
+
+.game-root.look-up .task-option.wrong {
+  background: #3a1820;
+  border-color: #ff6b7a;
+}
+
+.game-root.look-up .task-panel.lup-idle {
+  opacity: 0.72;
+}
+
+.game-root.look-up .lup-entry {
+  display: none;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto;
+}
+
+.game-root.look-up .lup-entry.is-open {
+  display: grid;
+}
+
+.game-root.look-up .task-panel.lup-entry-mode .task-options {
+  display: none;
+}
+
+.game-root.look-up .lup-divisor {
+  width: 9.5rem;
+  min-height: 36px;
+  padding: 2px 8px;
+  border: 3px solid #2a4d6e;
+  border-radius: 12px;
+  background: #10243a;
+  color: #f2f7ff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+
+.game-root.look-up .lup-divisor::-webkit-outer-spin-button,
+.game-root.look-up .lup-divisor::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.game-root.look-up .lup-divisor:focus {
+  outline: none;
+  border-color: #5ec8ff;
+}
+
+.game-root.look-up .lup-fire {
+  min-height: 36px;
+  min-width: 96px;
+  padding: 2px 16px;
+  border: 3px solid #9a1424;
+  border-radius: 12px;
+  background: #e1062c;
+  color: #fff;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.game-root.look-up .lup-fire:hover:not(:disabled) {
+  border-color: #ffb3bc;
+  background: #ff2448;
+}
+
+.game-root.look-up .lup-fire:disabled,
+.game-root.look-up .lup-divisor:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.game-root.look-up .lup-entry.is-wrong .lup-divisor {
+  background: #3a1820;
+  border-color: #ff6b7a;
+}
+
+.game-root.look-up .lup-entry.is-correct .lup-divisor {
+  background: #163d2e;
+  border-color: #3dd68c;
+}
+
+.game-root.look-up .task-panel.shake .lup-entry {
+  animation: shake 0.35s ease;
+}
+
+.game-root.look-up .modal {
+  background: rgba(2, 8, 18, 0.55);
+}
+
+.game-root.look-up .modal-card {
+  background: #0d1c2e;
+  color: #e8f3ff;
+  border: 1px solid rgba(120, 180, 255, 0.2);
+}
+
+.game-root.look-up .modal-card p {
+  color: #b7c9dc;
 }
