@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { shieldLayers } from "../src/games/look-up/shieldLayers";
 import { answerMode, hazardSpawnBlocked, lifeCap, shieldSpawnCount, waveConfig } from "../src/games/look-up/waves";
 
 describe("look-up lives and hazard cap", () => {
@@ -29,6 +30,36 @@ describe("look-up lives and hazard cap", () => {
       expect(cfg.maxValue).toBeGreaterThanOrEqual(24);
       expect(cfg.minValue).toBeLessThanOrEqual(8);
     }
+  });
+
+  it("stacks the station wireframe as the shield count grows", () => {
+    expect(shieldLayers(0)).toEqual([]);
+    expect(shieldLayers(1)).toEqual([{ bright: false, thick: false }]);
+    expect(shieldLayers(2)).toEqual([{ bright: false, thick: true }]);
+    expect(shieldLayers(3)).toEqual([
+      { bright: false, thick: true },
+      { bright: true, thick: false },
+    ]);
+    expect(shieldLayers(4)).toEqual([
+      { bright: false, thick: true },
+      { bright: true, thick: false },
+      { bright: false, thick: false },
+    ]);
+    expect(shieldLayers(5)).toEqual([
+      { bright: false, thick: true },
+      { bright: true, thick: false },
+      { bright: false, thick: true },
+    ]);
+    expect(shieldLayers(6)).toEqual([
+      { bright: false, thick: true },
+      { bright: true, thick: false },
+      { bright: false, thick: true },
+      { bright: false, thick: false },
+    ]);
+    expect(shieldLayers(7)[3]).toEqual({ bright: false, thick: true });
+    expect(shieldLayers(8)).toHaveLength(5);
+    expect(shieldLayers(8)[4]).toEqual({ bright: false, thick: false });
+    expect(shieldLayers(9)[4]).toEqual({ bright: false, thick: true });
   });
 
   it("offers more shields as the waves go on", () => {

@@ -17,6 +17,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import "@babylonjs/core/Culling/ray";
 import { TIER_KITS, type StationTier, type TierArtKit } from "./art";
+import { shieldLayers } from "./shieldLayers";
 import { IMPACT_Y, barrelPitch, frustumAtPlane, type PlayFrustum } from "./spawn";
 
 export {
@@ -131,6 +132,10 @@ const DECK_LIP_V = 0.2;
 const LABEL_PX = 256;
 /** Shared burn glow. One object, assigned by reference, so a crowd of shards does not allocate. */
 const BURN_EMISSIVE = new Color3(1, 0.55, 0.15);
+/** Original mint, held less transparent than the first wireframe. */
+const SHIELD_MINT = new Color3(0.15, 0.85, 0.65);
+const SHIELD_BRIGHT = new Color3(0.45, 1, 0.28);
+const SHIELD_ALPHA = 0.72;
 /** A clean break can spawn a dozen meshes. Build a few per frame so that spike stays small. */
 const NEW_MESHES_PER_FRAME = 4;
 
@@ -227,7 +232,11 @@ export class SpaceView {
   private readonly labels = new Map<string, SharedLabel>();
   private readonly shots = new Map<string, Mesh>();
   private readonly cannons: CannonRig[] = [];
-  private stationShield: Mesh | null = null;
+  /** Nested mint wireframes. One stroke per slot; a thick shell uses two. */
+  private shieldShells: Mesh[] = [];
+  /** Shared across rebuilds so a new wave does not leak a material per stroke. */
+  private shieldMintMat: StandardMaterial | null = null;
+  private shieldBrightMat: StandardMaterial | null = null;
   private stationRoot: TransformNode | null = null;
   private deckMat: StandardMaterial | null = null;
   private starTex: DynamicTexture | null = null;
@@ -320,7 +329,7 @@ export class SpaceView {
     this.cannons.length = 0;
     this.stationRoot = null;
     this.deckMat = null;
-    this.stationShield = null;
+    this.shieldShells = [];
 
     const root = new TransformNode("stationRoot", this.scene);
     this.stationRoot = root;
@@ -353,17 +362,6 @@ export class SpaceView {
     for (let i = 0; i < kit.hardpoints.length; i++) {
       this.buildArtCannon(i, kit.hardpoints[i], kit, deck, deckW, deckH);
     }
-
-    const shield = CreateBox("shieldHint", { width: deckW * 0.66, height: 0.28, depth: 1.6 }, this.scene);
-    shield.parent = root;
-    shield.position = new Vector3(0, IMPACT_Y + 0.05, 0.05);
-    const shieldMat = new StandardMaterial("shieldMat", this.scene);
-    shieldMat.emissiveColor = new Color3(0.15, 0.85, 0.65);
-    shieldMat.alpha = 0.14;
-    shieldMat.wireframe = true;
-    shieldMat.disableLighting = true;
-    shield.material = shieldMat;
-    this.stationShield = shield;
 
     const pending = [kit.deck, kit.basePivot, kit.barrel].map((url) => artTexture(this.scene, url, url.endsWith(".png")));
     Texture.WhenAllReady(pending, () => {
@@ -759,12 +757,58 @@ export class SpaceView {
       // Positive vOffset walks the field down the screen, toward the station.
       this.starTex.vOffset = (this.starTex.vOffset + dt * 0.006) % 1;
     }
-    if (this.stationShield) {
-      this.stationShield.scaling.y = 1 + Math.sin(this.pulse * 2.4) * 0.05;
-      this.stationShield.isVisible = shieldCharges > 0;
-      const mat = this.stationShield.material as StandardMaterial;
-      mat.alpha = 0.12 + Math.min(0.2, shieldCharges * 0.07);
+    this.syncShieldWire(shieldCharges);
+  }
+
+  /** Thin mint frame at one charge. Each further charge thickens the outer shell, then adds another. */
+  private syncShieldWire(count: number): void {
+    const root = this.stationRoot;
+    if (!root) return;
+    const layers = shieldLayers(count);
+    let strokes = 0;
+    for (const layer of layers) strokes += layer.thick ? 2 : 1;
+    while (this.shieldShells.length < strokes) {
+      const mesh = CreateBox(
+        `shieldHint-${this.shieldShells.length}`,
+        { width: DECK_WORLD_W * 0.66, height: 0.28, depth: 1.6 },
+        this.scene,
+      );
+      mesh.parent = root;
+      mesh.position = new Vector3(0, IMPACT_Y + 0.05, 0.05);
+      mesh.isPickable = false;
+      this.shieldShells.push(mesh);
     }
+    const breathe = 1 + Math.sin(this.pulse * 2.4) * 0.05;
+    let slot = 0;
+    for (let shell = 0; shell < layers.length; shell++) {
+      const layer = layers[shell];
+      const lines = layer.thick ? 2 : 1;
+      for (let twin = 0; twin < lines; twin++) {
+        const mesh = this.shieldShells[slot];
+        slot += 1;
+        mesh.isVisible = true;
+        mesh.material = this.wireMat(layer.bright);
+        const span = (1 + shell * 0.22) * (twin === 1 ? 1.028 : 1);
+        mesh.scaling.set(span, span * breathe, span);
+      }
+    }
+    for (; slot < this.shieldShells.length; slot++) this.shieldShells[slot].isVisible = false;
+  }
+
+  /** Mint for the original frame and later shells. Bright stays the thin shell added at three. */
+  private wireMat(bright: boolean): StandardMaterial {
+    const held = bright ? this.shieldBrightMat : this.shieldMintMat;
+    if (held) return held;
+    const mat = new StandardMaterial(bright ? "shieldBright" : "shieldMint", this.scene);
+    const color = bright ? SHIELD_BRIGHT : SHIELD_MINT;
+    mat.emissiveColor = color;
+    mat.diffuseColor = color;
+    mat.alpha = bright ? 0.95 : SHIELD_ALPHA;
+    mat.wireframe = true;
+    mat.disableLighting = true;
+    if (bright) this.shieldBrightMat = mat;
+    else this.shieldMintMat = mat;
+    return mat;
   }
 
   /** Pick body under screen pointer; returns id or null. */
