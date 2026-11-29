@@ -24,7 +24,7 @@ Your progress stays in your own browser. Nothing is sent to us. Clear this site'
 
 ## Chat on Discord
 
-Want to talk about the games, share ideas, or just say hello? [Join the Save Yo Brain Discord](https://discord.gg/v8EGtW688).
+Want to talk about the games, share ideas, or just say hello? [Join the Save Yo Brain Discord](https://discord.gg/57xPDcpwnC).
 
 ## Support the project
 
