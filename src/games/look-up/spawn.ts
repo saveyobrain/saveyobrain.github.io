@@ -263,3 +263,118 @@ export function barrelPitch(
   const want = Math.atan2(dx * flip, Math.max(0.2, dy));
   return Math.max(-1.2, Math.min(1.2, rest - want));
 }
+
+/**
+ * Centre-to-edge of the largest asteroid, including its number badge.
+ * The rock is fully in the viewport only when this circle sits inside the frustum.
+ */
+export const VISIBLE_RADIUS = 1.45;
+
+export function isFullyVisible(p: { x: number; y: number }, f: PlayFrustum, radius = VISIBLE_RADIUS): boolean {
+  return (
+    Math.abs(p.x) + radius <= f.halfW + 1e-6 &&
+    Math.abs(p.y - f.centerY) + radius <= f.halfH + 1e-6
+  );
+}
+
+export interface CameraPose {
+  x: number;
+  y: number;
+  z: number;
+  fov: number;
+}
+
+/** Playfield point to CSS pixels. The camera looks along +Z, Y up, origin at the top-left. */
+export function projectToScreen(
+  p: { x: number; y: number; z: number },
+  camera: CameraPose,
+  width: number,
+  height: number,
+): { x: number; y: number } {
+  const relZ = p.z - camera.z;
+  const tan = Math.tan(camera.fov * 0.5);
+  if (relZ <= 0.05 || tan <= 0) return { x: width / 2, y: -height };
+  const aspect = width / Math.max(1, height);
+  const ndcX = (p.x - camera.x) / relZ / tan / aspect;
+  const ndcY = (p.y - camera.y) / relZ / tan;
+  return {
+    x: (ndcX * 0.5 + 0.5) * width,
+    y: (0.5 - ndcY * 0.5) * height,
+  };
+}
+
+export type ScreenEdge = "top" | "bottom" | "left" | "right";
+
+export interface IncomingMarker {
+  x: number;
+  y: number;
+  /** Degrees clockwise from up, toward the rock. */
+  angle: number;
+  edge: ScreenEdge;
+}
+
+/** Pin a not-yet-visible rock to the viewport edge, arrow pointing at it. */
+export function incomingMarker(
+  screen: { x: number; y: number },
+  width: number,
+  height: number,
+  inset = 72,
+): IncomingMarker {
+  const left = inset;
+  const right = Math.max(left, width - inset);
+  const top = inset;
+  const bottom = Math.max(top, height - inset);
+  const cx = width / 2;
+  const cy = height / 2;
+  const inside = screen.x >= left && screen.x <= right && screen.y >= top && screen.y <= bottom;
+  if (inside) {
+    const dLeft = screen.x - left;
+    const dRight = right - screen.x;
+    const dTop = screen.y - top;
+    const dBottom = bottom - screen.y;
+    const min = Math.min(dLeft, dRight, dTop, dBottom);
+    if (min === dTop) return { x: screen.x, y: top, angle: 0, edge: "top" };
+    if (min === dBottom) return { x: screen.x, y: bottom, angle: 180, edge: "bottom" };
+    if (min === dLeft) return { x: left, y: screen.y, angle: -90, edge: "left" };
+    return { x: right, y: screen.y, angle: 90, edge: "right" };
+  }
+  let dx = screen.x - cx;
+  let dy = screen.y - cy;
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) dy = -1;
+  let t = Infinity;
+  let edge: ScreenEdge = "top";
+  if (dx > 0) {
+    const hit = (right - cx) / dx;
+    if (hit < t) {
+      t = hit;
+      edge = "right";
+    }
+  } else if (dx < 0) {
+    const hit = (left - cx) / dx;
+    if (hit < t) {
+      t = hit;
+      edge = "left";
+    }
+  }
+  if (dy > 0) {
+    const hit = (bottom - cy) / dy;
+    if (hit < t) {
+      t = hit;
+      edge = "bottom";
+    }
+  } else if (dy < 0) {
+    const hit = (top - cy) / dy;
+    if (hit < t) {
+      t = hit;
+      edge = "top";
+    }
+  }
+  if (!Number.isFinite(t) || t < 0) t = 0;
+  const angle = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  return {
+    x: Math.min(right, Math.max(left, cx + dx * t)),
+    y: Math.min(bottom, Math.max(top, cy + dy * t)),
+    angle,
+    edge,
+  };
+}

@@ -1,3 +1,4 @@
+import type { Difficulty } from "../../core/difficulty";
 import type { Rng } from "../../core/math/rng";
 
 /** All positive divisors of n, ascending. */
@@ -142,31 +143,78 @@ export function choiceOptions(n: number, count: number, rng: Rng): number[] {
   return rng.shuffle(options.slice(0, count));
 }
 
+/** Station health, full. A repair cannot raise it past this. */
+export const HEALTH_MAX = 100;
+/** Health at or below this paints the HUD as critical. */
+export const HEALTH_CRITICAL = 25;
+/** One solved repair pickup. Leftover above the cap is not stored. */
+export const HEAL_PERCENT = 25;
+/** Score for a repair that actually restored health. Same as the old life pickup. */
+export const HEAL_SCORE = 15;
+/** One solved shield pickup. */
+export const SHIELD_GAIN = 25;
+/** Shield percent cannot rise past this. */
+export const SHIELD_MAX = 150;
+/** Score for a shield that actually added percent. */
+export const SHIELD_SCORE = 25;
+
 /**
- * An asteroid reaching the station. One held shield is spent and the life stays.
- * With no shield, the station loses a life. No score either way.
+ * Share of an asteroid's number dealt as health percent.
+ * Custom matches Normal. Rounded to the nearest percent, and at least 1.
  */
-export function applyHazardHit(
-  lives: number,
-  shields: number,
-): { lives: number; shields: number; absorbed: boolean } {
-  if (shields > 0) return { lives, shields: shields - 1, absorbed: true };
-  return { lives: lives - 1, shields, absorbed: false };
+const DAMAGE_RATE: Record<Difficulty, number> = {
+  easy: 0.25,
+  normal: 0.5,
+  hard: 0.75,
+  hardcore: 1,
+  custom: 0.5,
+};
+
+export function asteroidDamage(label: number, difficulty: Difficulty): number {
+  const rate = DAMAGE_RATE[difficulty] ?? DAMAGE_RATE.normal;
+  return Math.max(1, Math.round(Math.max(0, label) * rate));
 }
 
 /**
- * What collecting a life or shield adds.
- * A shield always counts. There is no shield cap. A life at the cap is removed and adds nothing.
- * No split score: that is only for a solved asteroid.
+ * Station hit. Shield percent is spent first. Leftover damage hits health.
+ * `absorbed` means the shield soaked the whole hit. Score does not change here.
+ */
+export function applyStationDamage(
+  health: number,
+  shield: number,
+  damage: number,
+): { health: number; shield: number; absorbed: boolean } {
+  const dmg = Math.max(0, damage);
+  const soaked = Math.min(Math.max(0, shield), dmg);
+  const spill = dmg - soaked;
+  return {
+    health: Math.max(0, health - spill),
+    shield: Math.max(0, shield - soaked),
+    absorbed: spill === 0 && dmg > 0,
+  };
+}
+
+/** True while the station is short of full health, so a repair may spawn. */
+export function needsRepair(health: number): boolean {
+  return health < HEALTH_MAX;
+}
+
+/**
+ * Totals after collecting a repair or a shield.
+ * A shield adds 25% up to 150%. A repair adds 25% health up to 100%.
+ * At the cap the pickup is removed and adds nothing, including no score.
  */
 export function pickupReward(
   kind: "life" | "shield",
-  lives: number,
-  maxLives: number,
-): { lives: number; shields: number; score: number } {
-  if (kind === "shield") return { lives, shields: 1, score: 25 };
-  if (lives < maxLives) return { lives: lives + 1, shields: 0, score: 15 };
-  return { lives, shields: 0, score: 0 };
+  health: number,
+  shield: number,
+): { health: number; shield: number; score: number } {
+  if (kind === "shield") {
+    if (shield >= SHIELD_MAX) return { health, shield, score: 0 };
+    return { health, shield: Math.min(SHIELD_MAX, shield + SHIELD_GAIN), score: SHIELD_SCORE };
+  }
+  if (health >= HEALTH_MAX) return { health, shield, score: 0 };
+  return { health: Math.min(HEALTH_MAX, health + HEAL_PERCENT), shield, score: HEAL_SCORE };
 }
 
 /** Spawn values that have a clean break and at least one shard-leaving split. */

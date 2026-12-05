@@ -5,8 +5,8 @@ export interface LookUpHud {
   el: HTMLElement;
   setWave(wave: number): void;
   setScore(score: number): void;
-  setLives(lives: number, max: number): void;
-  setShields(charges: number): void;
+  setHealth(percent: number): void;
+  setShields(percent: number): void;
   setDifficulty(text: string): void;
 }
 
@@ -54,12 +54,14 @@ export function createLookUpHud(onMenu: () => void): LookUpHud {
     setScore: (n) => {
       score.textContent = t.score(n);
     },
-    setLives: (n, max) => {
-      lives.textContent = t.lives(n, max);
-      lives.classList.toggle("critical", n <= 1);
+    setHealth: (n) => {
+      lives.textContent = t.health(n);
+      lives.title = t.healthLabel;
+      lives.classList.toggle("critical", n <= 25);
     },
     setShields: (n) => {
       shields.textContent = t.shields(n);
+      shields.title = t.shieldLabel;
       shields.classList.toggle("empty", n <= 0);
     },
     setDifficulty: (text) => {

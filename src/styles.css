@@ -1266,6 +1266,54 @@ button {
   border-color: rgba(255, 120, 120, 0.45);
 }
 
+.game-root.look-up .lup-incoming-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.game-root.look-up .lup-incoming {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ff4d5e;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 2px #000, 0 0 8px rgba(255, 30, 50, 0.45);
+  white-space: nowrap;
+}
+
+.game-root.look-up .lup-incoming[data-edge="top"] {
+  flex-direction: column;
+  transform: translate(-50%, 0);
+}
+
+.game-root.look-up .lup-incoming[data-edge="bottom"] {
+  flex-direction: column-reverse;
+  transform: translate(-50%, -100%);
+}
+
+.game-root.look-up .lup-incoming[data-edge="left"] {
+  flex-direction: row;
+  transform: translate(0, -50%);
+}
+
+.game-root.look-up .lup-incoming[data-edge="right"] {
+  flex-direction: row-reverse;
+  transform: translate(-100%, -50%);
+}
+
+.game-root.look-up .lup-incoming-arrow {
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 13px solid #ff2a3c;
+  filter: drop-shadow(0 0 5px rgba(255, 40, 60, 0.9));
+}
+
 .game-root.look-up .lup-shields.empty {
   opacity: 0.55;
 }

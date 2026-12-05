@@ -16,11 +16,14 @@ import { localizePath } from "../../i18n/locales";
 import { getActiveLocale, getStrings } from "../../i18n/strings";
 import { createLookUpHud } from "./hud";
 import {
-  applyHazardHit,
+  HEALTH_MAX,
   applySplit,
+  applyStationDamage,
+  asteroidDamage,
   burnScore,
   burnsHarmlessly,
   choiceOptions,
+  needsRepair,
   pickComposite,
   pickupReward,
   splitDivisors,
@@ -37,14 +40,13 @@ import {
   type BodyVisual,
   type ShotVisual,
 } from "./render";
+import { incomingMarker, isFullyVisible, projectToScreen } from "./spawn";
 import {
   answerMode,
   hazardSpawnBlocked,
-  lifeCap,
   shieldSpawnCount,
   shouldSpawnBonus,
   spawnValues,
-  startingLives,
   waveConfig,
   type WaveConfig,
 } from "./waves";
@@ -120,9 +122,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   const saved = loadProgress(GAME_ID);
   let difficulty: Difficulty = saved.difficulty === "custom" ? "normal" : saved.difficulty;
   let wave = options.level ?? saved.levels[difficulty];
-  let lives = startingLives(difficulty);
-  let maxLives = lives;
-  let shields = 0;
+  let health = HEALTH_MAX;
+  let shield = 0;
   let score = 0;
   let selectedId: string | null = null;
   /** Player tapped or cycled a rock; auto-aim must not steal it. */
@@ -148,6 +149,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
 
   const hud = createLookUpHud(() => togglePause());
   stage.append(hud.el);
+  const incomingLayer = h("div", { class: "lup-incoming-layer", "aria-hidden": "true" });
+  stage.append(incomingLayer);
 
   const panel = createTaskPanel((i) => answer(i));
   const entryInput = h("input", {
@@ -207,8 +210,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   function syncHud(): void {
     hud.setWave(wave);
     hud.setScore(score);
-    hud.setLives(lives, maxLives);
-    hud.setShields(shields);
+    hud.setHealth(health);
+    hud.setShields(shield);
     hud.setDifficulty(strings.difficultyLine(strings.difficulty[difficulty]));
   }
 
@@ -216,9 +219,16 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     return bodies.filter((b) => b.kind === "asteroid" && !b.burning);
   }
 
-  /** Rocks plus pickups the player can aim at. */
+  /** An asteroid still crossing the viewport edge cannot be selected or shot. */
+  function canAim(b: Body): boolean {
+    if (b.burning) return false;
+    if (b.kind === "asteroid" && !isFullyVisible(b, view.playFrustum())) return false;
+    return true;
+  }
+
+  /** Rocks plus pickups the player can aim at. Incoming asteroids are left out. */
   function aimable(): Body[] {
-    return bodies.filter((b) => !b.burning);
+    return bodies.filter(canAim);
   }
 
   function hazardCount(): number {
@@ -236,7 +246,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   }
 
   function pickDefaultTarget(): void {
-    const threats = activeThreats();
+    const threats = activeThreats().filter(canAim);
     const pool = threats.length > 0 ? threats : aimable();
     if (pool.length === 0) {
       selectedId = null;
@@ -293,11 +303,11 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     });
   }
 
-  /** Keep a life in flight while the player is under 3 and under the wave cap. */
+  /** Keep a repair in flight while health is under 100% and rocks are still coming. */
   function ensureLifePickup(): void {
-    if (lifeCooldown > 0 || lives >= 3 || lives >= maxLives) return;
+    if (lifeCooldown > 0 || !needsRepair(health)) return;
     if (pickupInFlight("life") || pendingLife) return;
-    // Don't chain a new life after the last rock is gone, or the wave never clears.
+    // Don't chain a new repair after the last rock is gone, or the wave never clears.
     if (pendingLabels.length === 0 && activeThreats().length === 0) return;
     pendingLife = true;
   }
@@ -332,9 +342,9 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     }
     if (pendingBonus && lifeCooldown <= 0 && !pickupInFlight("life")) {
       pendingBonus = false;
-      // Already at 3 but under the wave cap: this bonus is the extra life.
-      // Shields are their own queue, so this roll is no longer a shield.
-      if (lives >= 3 && lives < maxLives) {
+      // One extra repair from the wave roll, only while health is short.
+      // At full health the roll is spent so the wave can still clear.
+      if (needsRepair(health)) {
         releasePickup("life");
         lifeCooldown = 1.2;
       }
@@ -347,7 +357,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   }
 
   function selectedBody(): Body | undefined {
-    return bodies.find((b) => b.id === selectedId && !b.burning);
+    return bodies.find((b) => b.id === selectedId && canAim(b));
   }
 
   function promptFor(body: Body): string {
@@ -411,7 +421,6 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     aimLock = false;
     taskForId = null;
     task = undefined;
-    maxLives = lifeCap(wave);
     pendingLabels = rng.shuffle(spawnValues(activeCfg, rng));
     pendingBonus = shouldSpawnBonus(activeCfg, rng);
     pendingLife = false;
@@ -429,9 +438,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   }
 
   function setupRun(withIntro = true): void {
-    maxLives = lifeCap(wave);
-    lives = Math.min(startingLives(difficulty), maxLives);
-    shields = 0;
+    health = HEALTH_MAX;
+    shield = 0;
     score = 0;
     feedbackTimer = 0;
     waveClearTimer = 0;
@@ -625,9 +633,9 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   }
 
   function grantPickup(kind: "life" | "shield"): void {
-    const grant = pickupReward(kind, lives, maxLives);
-    lives = grant.lives;
-    shields += grant.shields;
+    const grant = pickupReward(kind, health, shield);
+    health = grant.health;
+    shield = grant.shield;
     score += grant.score;
   }
 
@@ -655,16 +663,13 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       }
       return;
     }
-    const hit = applyHazardHit(lives, shields);
-    lives = hit.lives;
-    shields = hit.shields;
-    if (hit.absorbed) {
-      syncHud();
-      return;
-    }
+    const hit = applyStationDamage(health, shield, asteroidDamage(body.label, difficulty));
+    health = hit.health;
+    shield = hit.shield;
     syncHud();
+    if (hit.absorbed) return;
     ensureLifePickup();
-    if (lives <= 0) lose();
+    if (health <= 0) lose();
   }
 
   function lose(): void {
@@ -715,7 +720,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     if (state !== "playing") return;
     const id = view.pickBody(canvas, e.clientX, e.clientY);
     if (!id) return;
-    const body = bodies.find((b) => b.id === id && !b.burning);
+    const body = bodies.find((b) => b.id === id && canAim(b));
     if (!body) return;
     selectedId = body.id;
     aimLock = true;
@@ -786,7 +791,9 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     }
     if (aimLock || feedbackTimer > 0) return;
     // No manual target: keep auto-aim on the rock closest to impact.
-    const closest = activeThreats().sort((a, b) => distToImpact(a) - distToImpact(b) || a.y - b.y)[0];
+    const closest = activeThreats()
+      .filter(canAim)
+      .sort((a, b) => distToImpact(a) - distToImpact(b) || a.y - b.y)[0];
     if (!closest || closest.id === selectedId) return;
     const unlockedPickup = current.kind !== "asteroid";
     if (unlockedPickup || distToImpact(current) > distToImpact(closest) + 0.05) {
@@ -843,7 +850,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       x: b.x,
       y: b.y,
       z: b.z,
-      selected: b.id === selectedId,
+      selected: b.id === selectedId && canAim(b),
       burning: b.burning,
       hitFlash: b.hitFlash,
     }));
@@ -860,7 +867,36 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     view.syncShots(shotVisuals);
     const aim = selectedBody();
     view.setAimTarget(aim ? { x: aim.x, y: aim.y, z: aim.z } : null);
-    view.update(dt, shields);
+    view.update(dt, shield);
+    syncIncoming();
+  }
+
+  /** Red arrows for asteroids that are not fully inside the viewport yet. */
+  function syncIncoming(): void {
+    incomingLayer.replaceChildren();
+    if (state !== "playing") return;
+    const frustum = view.playFrustum();
+    const cam = view.cameraPose();
+    const rect = canvas.getBoundingClientRect();
+    const width = rect.width;
+    const height = rect.height;
+    if (width < 2 || height < 2) return;
+    for (const body of bodies) {
+      if (body.kind !== "asteroid" || body.burning || isFullyVisible(body, frustum)) continue;
+      const screen = projectToScreen(body, cam, width, height);
+      const marker = incomingMarker(screen, width, height);
+      const arrow = h("span", { class: "lup-incoming-arrow" });
+      arrow.style.transform = `rotate(${marker.angle}deg)`;
+      const row = h(
+        "div",
+        { class: "lup-incoming", "data-edge": marker.edge },
+        arrow,
+        h("span", { class: "lup-incoming-label" }, t.targetIncoming),
+      );
+      row.style.left = `${marker.x}px`;
+      row.style.top = `${marker.y}px`;
+      incomingLayer.append(row);
+    }
   }
 
   // Start from saved wave (level param maps to wave).

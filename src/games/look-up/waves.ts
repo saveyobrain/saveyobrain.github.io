@@ -11,8 +11,8 @@ export interface WaveConfig {
   /** Units per second toward the station. */
   speed: number;
   /**
-   * Chance (0..1) of an extra life when the player already holds 3 and the cap is higher.
-   * Shield pickups are scheduled separately and grow with the wave.
+   * Chance (0..1) of one extra repair while health is already under 100%.
+   * A repair is also queued whenever health is short. Shields are their own ladder.
    */
   bonusChance: number;
   /**
@@ -24,11 +24,11 @@ export interface WaveConfig {
   spawnGap: number;
 }
 
-const DIFF_SCALE: Record<Exclude<Difficulty, "custom">, { speed: number; size: number; lives: number }> = {
-  easy: { speed: 0.7, size: 0.85, lives: 5 },
-  normal: { speed: 1, size: 1, lives: 3 },
-  hard: { speed: 1.2, size: 1.15, lives: 3 },
-  hardcore: { speed: 1.4, size: 1.3, lives: 2 },
+const DIFF_SCALE: Record<Exclude<Difficulty, "custom">, { speed: number; size: number }> = {
+  easy: { speed: 0.7, size: 0.85 },
+  normal: { speed: 1, size: 1 },
+  hard: { speed: 1.2, size: 1.15 },
+  hardcore: { speed: 1.4, size: 1.3 },
 };
 
 /**
@@ -37,11 +37,6 @@ const DIFF_SCALE: Record<Exclude<Difficulty, "custom">, { speed: number; size: n
  */
 export function answerMode(difficulty: Difficulty): "choices" | "entry" {
   return difficulty === "hardcore" ? "entry" : "choices";
-}
-
-export function startingLives(difficulty: Difficulty): number {
-  if (difficulty === "custom") return DIFF_SCALE.normal.lives;
-  return DIFF_SCALE[difficulty].lives;
 }
 
 /** Concurrent inbound cap — serial early on Easy/Normal; ramps later / on hard modes. */
@@ -117,18 +112,6 @@ export function shouldSpawnBonus(cfg: WaveConfig, rng: Rng): boolean {
 export function shieldSpawnCount(wave: number): number {
   const w = Math.max(1, Math.floor(wave));
   return Math.min(4, 1 + Math.floor((w - 1) / 3));
-}
-
-/**
- * Most lives the player may hold on this wave.
- * 1–3 → 3, 4–6 → 4, 7–9 → 5, then round(level / 2).
- */
-export function lifeCap(wave: number): number {
-  const lvl = Math.max(1, Math.floor(wave));
-  if (lvl <= 3) return 3;
-  if (lvl <= 6) return 4;
-  if (lvl <= 9) return 5;
-  return Math.max(5, Math.round(lvl / 2));
 }
 
 /** Asteroids in play. A seventh hazard is not released until some are gone. */

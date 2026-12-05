@@ -9,7 +9,10 @@ import {
   hasChoiceMix,
   isValidSplit,
   leavesShards,
-  applyHazardHit,
+  HEALTH_MAX,
+  SHIELD_MAX,
+  applyStationDamage,
+  asteroidDamage,
   pickComposite,
   pickupReward,
   splitDivisors,
@@ -109,18 +112,30 @@ describe("look-up math", () => {
     }
   });
 
-  it("spends one shield to absorb a station hit and keeps the life", () => {
-    expect(applyHazardHit(3, 2)).toEqual({ lives: 3, shields: 1, absorbed: true });
-    expect(applyHazardHit(3, 1)).toEqual({ lives: 3, shields: 0, absorbed: true });
-    expect(applyHazardHit(3, 0)).toEqual({ lives: 2, shields: 0, absorbed: false });
-    expect(applyHazardHit(1, 0)).toEqual({ lives: 0, shields: 0, absorbed: false });
+  it("deals a share of the asteroid number, rounded, at least 1%", () => {
+    expect(asteroidDamage(20, "easy")).toBe(5);
+    expect(asteroidDamage(20, "normal")).toBe(10);
+    expect(asteroidDamage(20, "hard")).toBe(15);
+    expect(asteroidDamage(20, "hardcore")).toBe(20);
+    expect(asteroidDamage(20, "custom")).toBe(10);
+    expect(asteroidDamage(3, "easy")).toBe(1);
+    expect(asteroidDamage(2, "easy")).toBe(1);
   });
 
-  it("grants a shield always and a life only under the cap", () => {
-    expect(pickupReward("shield", 2, 3)).toEqual({ lives: 2, shields: 1, score: 25 });
-    expect(pickupReward("shield", 3, 3)).toEqual({ lives: 3, shields: 1, score: 25 });
-    expect(pickupReward("life", 2, 3)).toEqual({ lives: 3, shields: 0, score: 15 });
-    expect(pickupReward("life", 3, 3)).toEqual({ lives: 3, shields: 0, score: 0 });
+  it("spends shield percent before health", () => {
+    expect(applyStationDamage(100, 40, 25)).toEqual({ health: 100, shield: 15, absorbed: true });
+    expect(applyStationDamage(100, 10, 25)).toEqual({ health: 85, shield: 0, absorbed: false });
+    expect(applyStationDamage(20, 0, 25)).toEqual({ health: 0, shield: 0, absorbed: false });
+    expect(applyStationDamage(100, 150, 150)).toEqual({ health: 100, shield: 0, absorbed: true });
+  });
+
+  it("grants 25% shield up to 150% and 25% health up to 100%", () => {
+    expect(pickupReward("shield", 100, 0)).toEqual({ health: 100, shield: 25, score: 25 });
+    expect(pickupReward("shield", 80, 140)).toEqual({ health: 80, shield: SHIELD_MAX, score: 25 });
+    expect(pickupReward("shield", 80, SHIELD_MAX)).toEqual({ health: 80, shield: SHIELD_MAX, score: 0 });
+    expect(pickupReward("life", 50, 0)).toEqual({ health: 75, shield: 0, score: 15 });
+    expect(pickupReward("life", 90, 25)).toEqual({ health: HEALTH_MAX, shield: 25, score: 15 });
+    expect(pickupReward("life", HEALTH_MAX, 0)).toEqual({ health: HEALTH_MAX, shield: 0, score: 0 });
   });
 
   it("lets odd composites keep splitting until primes burn", () => {

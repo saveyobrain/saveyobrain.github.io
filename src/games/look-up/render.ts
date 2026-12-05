@@ -44,13 +44,15 @@ function isPickup(kind: BodyKind): boolean {
   return kind === "shield" || kind === "life";
 }
 
-/** Heart silhouette, just taller than it is wide. The dividend sits in the middle. */
-function traceHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
+/** Hammer on the left, open wrench on the right. The dividend sits in the gap. */
+function traceTools(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
   ctx.beginPath();
-  ctx.moveTo(cx, cy + s * 0.646);
-  ctx.bezierCurveTo(cx - s * 0.9, cy + s * 0.158, cx - s * 0.46, cy - s * 0.725, cx, cy - s * 0.315);
-  ctx.bezierCurveTo(cx + s * 0.46, cy - s * 0.725, cx + s * 0.9, cy + s * 0.158, cx, cy + s * 0.646);
-  ctx.closePath();
+  ctx.rect(cx - s * 1.05, cy - s * 0.7, s * 0.72, s * 0.28);
+  ctx.rect(cx - s * 0.8, cy - s * 0.44, s * 0.22, s * 1.16);
+  ctx.rect(cx + s * 0.52, cy - s * 0.08, s * 0.2, s * 0.9);
+  ctx.rect(cx + s * 0.28, cy - s * 0.78, s * 0.2, s * 0.7);
+  ctx.rect(cx + s * 0.76, cy - s * 0.78, s * 0.2, s * 0.7);
+  ctx.rect(cx + s * 0.28, cy - s * 0.78, s * 0.68, s * 0.2);
 }
 
 /** Heater shield. The dividend sits in the face, above the point. */
@@ -132,10 +134,11 @@ const DECK_LIP_V = 0.2;
 const LABEL_PX = 256;
 /** Shared burn glow. One object, assigned by reference, so a crowd of shards does not allocate. */
 const BURN_EMISSIVE = new Color3(1, 0.55, 0.15);
-/** Original mint, held less transparent than the first wireframe. */
+/** Rearmost shield frame. Later layers mix toward the bright green. */
 const SHIELD_MINT = new Color3(0.15, 0.85, 0.65);
-const SHIELD_BRIGHT = new Color3(0.45, 1, 0.28);
-const SHIELD_ALPHA = 0.72;
+const SHIELD_BRIGHT = new Color3(0.62, 1, 0.22);
+/** How far each extra shield frame steps toward the camera. Local -Z faces the viewer. */
+const SHIELD_LAYER_Z = 0.72;
 /** A clean break can spawn a dozen meshes. Build a few per frame so that spike stays small. */
 const NEW_MESHES_PER_FRAME = 4;
 
@@ -234,9 +237,8 @@ export class SpaceView {
   private readonly cannons: CannonRig[] = [];
   /** Nested mint wireframes. One stroke per slot; a thick shell uses two. */
   private shieldShells: Mesh[] = [];
-  /** Shared across rebuilds so a new wave does not leak a material per stroke. */
-  private shieldMintMat: StandardMaterial | null = null;
-  private shieldBrightMat: StandardMaterial | null = null;
+  /** One material per depth, shared across station rebuilds. */
+  private shieldLayerMats: StandardMaterial[] = [];
   private stationRoot: TransformNode | null = null;
   private deckMat: StandardMaterial | null = null;
   private starTex: DynamicTexture | null = null;
@@ -473,6 +475,15 @@ export class SpaceView {
     return frustumAtPlane(Math.abs(cam.position.z), cam.fov, aspect, cam.position.y);
   }
 
+  cameraPose(): { x: number; y: number; z: number; fov: number } {
+    return {
+      x: this.camera.position.x,
+      y: this.camera.position.y,
+      z: this.camera.position.z,
+      fov: this.camera.fov,
+    };
+  }
+
   /** Aim both cannons toward a world-space point (current target asteroid). */
   setAimTarget(target: { x: number; y: number; z: number } | null): void {
     this.aimTarget = target ? new Vector3(target.x, target.y, target.z) : null;
@@ -568,7 +579,7 @@ export class SpaceView {
     mat.specularColor = isPickup(kind) ? new Color3(0.3, 0.4, 0.35) : new Color3(0.12, 0.1, 0.08);
     if (kind === "asteroid" && burning) mat.backFaceCulling = false;
     root.material = mat;
-    // The pickup is the heart or shield billboard, not a ball behind it.
+    // The pickup is the tools or shield billboard, not a ball behind it.
     if (isPickup(kind)) root.isVisible = false;
 
     // World-space badge. Parenting it to the tumbling rock swung the number behind the mesh.
@@ -605,23 +616,22 @@ export class SpaceView {
       const shape = s * (life ? 0.46 : 0.42);
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      if (life) traceHeart(ctx, c, c, shape);
+      if (life) traceTools(ctx, c, c, shape);
       else traceShield(ctx, c, c, shape);
-      ctx.fillStyle = life ? "#ff3b55" : "#2ad4a2";
+      ctx.fillStyle = life ? "#f0c14b" : "#2ad4a2";
       ctx.fill();
-      ctx.lineWidth = selected ? 16 : 12;
-      ctx.strokeStyle = selected ? "#ffe7a3" : life ? "#ffd5de" : "#e7fff6";
+      ctx.lineWidth = selected ? 10 : life ? 8 : 12;
+      ctx.strokeStyle = selected ? "#fff3c4" : life ? "#3d2e10" : "#e7fff6";
       ctx.stroke();
       const fontPx = text.length >= 3 ? 64 : text.length === 1 ? 96 : 80;
       ctx.font = `400 ${fontPx}px system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      // Heart digit is centered on the silhouette. Canvas "middle" draws the
-      // ink a little high, so the anchor sits below the heart's midpoint.
+      // Tools leave the dividend in the gap. Canvas "middle" sits a little high.
       // Shield digit sits on the face, under the wide top.
-      const textY = life ? c + shape * 0.106 + fontPx * 0.078 : c + shape * 0.1;
+      const textY = life ? c + fontPx * 0.06 : c + shape * 0.1;
       ctx.lineWidth = 5;
-      ctx.strokeStyle = life ? "#4a1020" : "#04382c";
+      ctx.strokeStyle = life ? "#1c2430" : "#04382c";
       ctx.strokeText(text, c, textY);
       ctx.fillStyle = "#ffffff";
       ctx.fillText(text, c, textY);
@@ -674,7 +684,7 @@ export class SpaceView {
       const bodyScale = scale * (isPickup(b.kind) ? 0.9 : 1);
       mesh.root.scaling.setAll(bodyScale);
       // Upright badge centered on the rock, a touch toward the camera.
-      // Pickup icons are larger so the heart or shield reads at a glance.
+      // Pickup icons are larger so the tools or shield reads at a glance.
       mesh.labelPlane.position.set(b.x, b.y, b.z - 0.45);
       const iconScale = b.kind === "life" ? 1.82 : b.kind === "shield" ? 1.55 : 1;
       mesh.labelPlane.scaling.setAll(bodyScale * iconScale);
@@ -760,54 +770,49 @@ export class SpaceView {
     this.syncShieldWire(shieldCharges);
   }
 
-  /** Thin mint frame at one charge. Each further charge thickens the outer shell, then adds another. */
-  private syncShieldWire(count: number): void {
+  /** First frame stays put and more transparent. Each extra 25% adds a brighter frame toward the camera. */
+  private syncShieldWire(percent: number): void {
     const root = this.stationRoot;
     if (!root) return;
-    const layers = shieldLayers(count);
-    let strokes = 0;
-    for (const layer of layers) strokes += layer.thick ? 2 : 1;
-    while (this.shieldShells.length < strokes) {
+    const layers = shieldLayers(percent);
+    while (this.shieldShells.length < layers.length) {
       const mesh = CreateBox(
         `shieldHint-${this.shieldShells.length}`,
         { width: DECK_WORLD_W * 0.66, height: 0.28, depth: 1.6 },
         this.scene,
       );
       mesh.parent = root;
-      mesh.position = new Vector3(0, IMPACT_Y + 0.05, 0.05);
       mesh.isPickable = false;
       this.shieldShells.push(mesh);
     }
     const breathe = 1 + Math.sin(this.pulse * 2.4) * 0.05;
-    let slot = 0;
-    for (let shell = 0; shell < layers.length; shell++) {
-      const layer = layers[shell];
-      const lines = layer.thick ? 2 : 1;
-      for (let twin = 0; twin < lines; twin++) {
-        const mesh = this.shieldShells[slot];
-        slot += 1;
-        mesh.isVisible = true;
-        mesh.material = this.wireMat(layer.bright);
-        const span = (1 + shell * 0.22) * (twin === 1 ? 1.028 : 1);
-        mesh.scaling.set(span, span * breathe, span);
-      }
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i];
+      const mesh = this.shieldShells[i];
+      mesh.isVisible = true;
+      mesh.material = this.layerMat(layer);
+      mesh.position.set(0, IMPACT_Y + 0.05, 0.05 - layer.depth * SHIELD_LAYER_Z);
+      mesh.scaling.set(breathe, breathe, breathe);
     }
-    for (; slot < this.shieldShells.length; slot++) this.shieldShells[slot].isVisible = false;
+    for (let i = layers.length; i < this.shieldShells.length; i++) this.shieldShells[i].isVisible = false;
   }
 
-  /** Mint for the original frame and later shells. Bright stays the thin shell added at three. */
-  private wireMat(bright: boolean): StandardMaterial {
-    const held = bright ? this.shieldBrightMat : this.shieldMintMat;
+  /** Same size as the original frame. Depth only changes how close it sits to the viewer. */
+  private layerMat(layer: { depth: number; alpha: number; bright: number }): StandardMaterial {
+    const held = this.shieldLayerMats[layer.depth];
     if (held) return held;
-    const mat = new StandardMaterial(bright ? "shieldBright" : "shieldMint", this.scene);
-    const color = bright ? SHIELD_BRIGHT : SHIELD_MINT;
+    const color = new Color3(
+      SHIELD_MINT.r + (SHIELD_BRIGHT.r - SHIELD_MINT.r) * layer.bright,
+      SHIELD_MINT.g + (SHIELD_BRIGHT.g - SHIELD_MINT.g) * layer.bright,
+      SHIELD_MINT.b + (SHIELD_BRIGHT.b - SHIELD_MINT.b) * layer.bright,
+    );
+    const mat = new StandardMaterial(`shieldLayer-${layer.depth}`, this.scene);
     mat.emissiveColor = color;
     mat.diffuseColor = color;
-    mat.alpha = bright ? 0.95 : SHIELD_ALPHA;
+    mat.alpha = layer.alpha;
     mat.wireframe = true;
     mat.disableLighting = true;
-    if (bright) this.shieldBrightMat = mat;
-    else this.shieldMintMat = mat;
+    this.shieldLayerMats[layer.depth] = mat;
     return mat;
   }
 
