@@ -114,10 +114,10 @@ describe("look-up math", () => {
 
   it("deals a share of the asteroid number, rounded, at least 1%", () => {
     expect(asteroidDamage(20, "easy")).toBe(10);
-    expect(asteroidDamage(20, "normal")).toBe(20);
-    expect(asteroidDamage(20, "hard")).toBe(30);
-    expect(asteroidDamage(20, "hardcore")).toBe(40);
-    expect(asteroidDamage(20, "custom")).toBe(20);
+    expect(asteroidDamage(20, "normal")).toBe(15);
+    expect(asteroidDamage(20, "hard")).toBe(20);
+    expect(asteroidDamage(20, "hardcore")).toBe(30);
+    expect(asteroidDamage(20, "custom")).toBe(15);
     expect(asteroidDamage(3, "easy")).toBe(2);
     expect(asteroidDamage(1, "hardcore")).toBe(2);
     expect(asteroidDamage(0, "normal")).toBe(1);

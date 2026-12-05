@@ -164,10 +164,10 @@ export const SHIELD_SCORE = 25;
  */
 const DAMAGE_RATE: Record<Difficulty, number> = {
   easy: 0.5,
-  normal: 1,
-  hard: 1.5,
-  hardcore: 2,
-  custom: 1,
+  normal: 0.75,
+  hard: 1,
+  hardcore: 1.5,
+  custom: 0.75,
 };
 
 export function asteroidDamage(label: number, difficulty: Difficulty): number {
