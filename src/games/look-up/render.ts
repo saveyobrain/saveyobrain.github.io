@@ -552,8 +552,8 @@ export class SpaceView {
     let baseEmissive: Color3;
     if (kind === "life") {
       root = CreateSphere(`body-${id}`, { diameter: 1.15, segments: 12 }, this.scene);
-      baseDiffuse = new Color3(0.95, 0.35, 0.42);
-      baseEmissive = new Color3(0.55, 0.1, 0.16);
+      baseDiffuse = new Color3(0.22, 0.82, 0.4);
+      baseEmissive = new Color3(0.08, 0.42, 0.16);
     } else if (kind === "shield") {
       root = CreateSphere(`body-${id}`, { diameter: 1.15, segments: 12 }, this.scene);
       baseDiffuse = new Color3(0.25, 0.5, 0.95);
@@ -616,10 +616,10 @@ export class SpaceView {
       ctx.lineCap = "round";
       if (life) traceHeart(ctx, c, c, shape);
       else traceShield(ctx, c, c, shape);
-      ctx.fillStyle = life ? "#ff3b55" : "#3d8cff";
+      ctx.fillStyle = life ? "#2fce68" : "#3d8cff";
       ctx.fill();
       ctx.lineWidth = selected ? 16 : 12;
-      ctx.strokeStyle = selected ? "#ffe7a3" : life ? "#ffd5de" : "#e7f4ff";
+      ctx.strokeStyle = selected ? "#ffe7a3" : life ? "#d9ffe4" : "#e7f4ff";
       ctx.stroke();
       const fontPx = text.length >= 3 ? 64 : text.length === 1 ? 96 : 80;
       ctx.font = `400 ${fontPx}px system-ui, sans-serif`;
@@ -630,7 +630,7 @@ export class SpaceView {
       // Shield digit sits on the face, under the wide top.
       const textY = life ? c + shape * 0.106 + fontPx * 0.078 : c + shape * 0.1;
       ctx.lineWidth = 5;
-      ctx.strokeStyle = life ? "#4a1020" : "#06233f";
+      ctx.strokeStyle = life ? "#0c3a1c" : "#06233f";
       ctx.strokeText(text, c, textY);
       ctx.fillStyle = "#ffffff";
       ctx.fillText(text, c, textY);
@@ -715,7 +715,7 @@ export class SpaceView {
         }
       } else if (b.kind === "life") {
         const pulse = 0.45 + Math.sin(this.time * 4) * 0.2;
-        mesh.flashEmissive.set(pulse, 0.12, 0.16);
+        mesh.flashEmissive.set(0.08, pulse, 0.16);
         if (mat.emissiveColor !== mesh.flashEmissive) mat.emissiveColor = mesh.flashEmissive;
       } else {
         mesh.flashEmissive.set(0.15, 0.35 + Math.sin(this.time * 4) * 0.1, 0.85);
