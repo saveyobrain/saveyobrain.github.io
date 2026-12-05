@@ -1252,18 +1252,84 @@ button {
   border: 1px solid rgba(120, 180, 255, 0.22);
 }
 
-/* Lives / shields / score sit under the wave row, left side, so top-center entries stay clear. */
-.game-root.look-up .lup-status {
-  bottom: auto;
-  top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+/* Health and shield sit at the bottom-left of the play view, above the answer panel. */
+.game-root.look-up .lup-meters {
+  position: absolute;
   left: 12px;
-  right: auto;
-  transform: none;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(240px, calc(100% - 24px));
+  pointer-events: none;
 }
 
-.game-root.look-up .lup-lives.critical {
-  color: #ffb4b4;
-  border-color: rgba(255, 120, 120, 0.45);
+.game-root.look-up .lup-meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-root.look-up .lup-meter-track {
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(6, 14, 24, 0.78);
+  border: 1px solid rgba(210, 230, 255, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 8, 20, 0.35);
+  overflow: hidden;
+}
+
+.game-root.look-up .lup-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+}
+
+.game-root.look-up .lup-health .lup-meter-fill {
+  background: linear-gradient(90deg, #178a3e, #3dde74);
+}
+
+.game-root.look-up .lup-health.critical .lup-meter-track {
+  border-color: rgba(255, 120, 120, 0.85);
+}
+
+.game-root.look-up .lup-shield .lup-meter-fill {
+  background: linear-gradient(90deg, #1a5fbf, #7ad0ff);
+}
+
+.game-root.look-up .lup-shield.empty {
+  opacity: 0.72;
+}
+
+.game-root.look-up .lup-meter-label {
+  min-width: 3.1em;
+  color: #f4fbff;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-shadow: 0 1px 2px #000;
+}
+
+@media (max-width: 520px) {
+  /* The deck fills the bottom of a narrow play view, so the bars sit just above it. */
+  .game-root.look-up .lup-meters {
+    left: 8px;
+    bottom: 118px;
+    width: min(168px, 52vw);
+    gap: 4px;
+  }
+
+  .game-root.look-up .lup-meter-track {
+    height: 12px;
+  }
+
+  .game-root.look-up .lup-meter-label {
+    min-width: 2.6em;
+    font-size: 12px;
+  }
 }
 
 .game-root.look-up .lup-incoming-layer {
@@ -1312,10 +1378,6 @@ button {
   border-right: 7px solid transparent;
   border-bottom: 13px solid #ff2a3c;
   filter: drop-shadow(0 0 5px rgba(255, 40, 60, 0.9));
-}
-
-.game-root.look-up .lup-shields.empty {
-  opacity: 0.55;
 }
 
 .game-root.look-up .hud-menu {

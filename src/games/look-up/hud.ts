@@ -1,5 +1,6 @@
 import { getStrings } from "../../i18n/strings";
 import { h } from "../../core/ui/dom";
+import { SHIELD_MAX } from "./shieldLayers";
 
 export interface LookUpHud {
   el: HTMLElement;
@@ -10,16 +11,32 @@ export interface LookUpHud {
   setDifficulty(text: string): void;
 }
 
-/** Compact status strip for Look UP (wave / score / lives / shields). */
+function meter(kind: "health" | "shield", title: string): {
+  row: HTMLElement;
+  fill: HTMLElement;
+  label: HTMLElement;
+} {
+  const fill = h("div", { class: "lup-meter-fill" });
+  const label = h("span", { class: "lup-meter-label" });
+  const row = h(
+    "div",
+    { class: `lup-meter lup-${kind}`, title },
+    h("div", { class: "lup-meter-track", "aria-hidden": "true" }, fill),
+    label,
+  );
+  return { row, fill, label };
+}
+
+/** Wave and score stay up top. Health and shield are bars at the bottom-left of the play view. */
 export function createLookUpHud(onMenu: () => void): LookUpHud {
   const strings = getStrings();
   const t = strings.lookUp;
 
   const wave = h("div", { class: "hud-level lup-wave" });
   const score = h("div", { class: "hud-solves lup-score" });
-  const lives = h("div", { class: "hud-solves lup-lives" });
-  const shields = h("div", { class: "hud-solves lup-shields" });
   const difficulty = h("div", { class: "hud-level lup-diff" });
+  const health = meter("health", t.healthLabel);
+  const shield = meter("shield", t.shieldLabel);
 
   const menu = h(
     "button",
@@ -32,18 +49,16 @@ export function createLookUpHud(onMenu: () => void): LookUpHud {
     onMenu();
   });
 
-  const status = h("div", { class: "hud-status lup-status" }, lives, shields, score);
-
   const el = h(
     "div",
     { class: "hud lup-hud" },
     h(
       "div",
       { class: "hud-top" },
-      h("div", { class: "hud-left" }, wave, difficulty),
+      h("div", { class: "hud-left" }, wave, difficulty, score),
       h("div", { class: "hud-right" }, menu),
     ),
-    status,
+    h("div", { class: "lup-meters" }, health.row, shield.row),
   );
 
   return {
@@ -55,14 +70,16 @@ export function createLookUpHud(onMenu: () => void): LookUpHud {
       score.textContent = t.score(n);
     },
     setHealth: (n) => {
-      lives.textContent = t.health(n);
-      lives.title = t.healthLabel;
-      lives.classList.toggle("critical", n <= 25);
+      const clamped = Math.max(0, Math.min(100, n));
+      health.fill.style.width = `${clamped}%`;
+      health.label.textContent = t.health(Math.round(n));
+      health.row.classList.toggle("critical", n <= 25);
     },
     setShields: (n) => {
-      shields.textContent = t.shields(n);
-      shields.title = t.shieldLabel;
-      shields.classList.toggle("empty", n <= 0);
+      const clamped = Math.max(0, Math.min(SHIELD_MAX, n));
+      shield.fill.style.width = `${(clamped / SHIELD_MAX) * 100}%`;
+      shield.label.textContent = t.shields(Math.round(n));
+      shield.row.classList.toggle("empty", n <= 0);
     },
     setDifficulty: (text) => {
       difficulty.textContent = text;

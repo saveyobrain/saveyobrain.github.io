@@ -4,7 +4,7 @@ export interface ShieldLayer {
   depth: number;
   /** Drawn more transparent on the first layer, then brighter. */
   alpha: number;
-  /** 0 is mint. 1 is bright green. */
+  /** 0 is a deeper blue. 1 is a brighter blue. */
   bright: number;
 }
 
@@ -23,7 +23,7 @@ const LOOK: { alpha: number; bright: number }[] = [
 
 /**
  * Wireframe layers for a shield percent.
- * 1–25% is one transparent mint frame. Each further 25% adds a brighter frame
+ * 1–25% is one more transparent blue frame. Each further 25% adds a brighter frame
  * in front of that one, up to six layers at 150%.
  */
 export function shieldLayers(percent: number): ShieldLayer[] {

@@ -44,15 +44,13 @@ function isPickup(kind: BodyKind): boolean {
   return kind === "shield" || kind === "life";
 }
 
-/** Hammer on the left, open wrench on the right. The dividend sits in the gap. */
-function traceTools(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
+/** Heart silhouette, just taller than it is wide. The dividend sits in the middle. */
+function traceHeart(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
   ctx.beginPath();
-  ctx.rect(cx - s * 1.05, cy - s * 0.7, s * 0.72, s * 0.28);
-  ctx.rect(cx - s * 0.8, cy - s * 0.44, s * 0.22, s * 1.16);
-  ctx.rect(cx + s * 0.52, cy - s * 0.08, s * 0.2, s * 0.9);
-  ctx.rect(cx + s * 0.28, cy - s * 0.78, s * 0.2, s * 0.7);
-  ctx.rect(cx + s * 0.76, cy - s * 0.78, s * 0.2, s * 0.7);
-  ctx.rect(cx + s * 0.28, cy - s * 0.78, s * 0.68, s * 0.2);
+  ctx.moveTo(cx, cy + s * 0.646);
+  ctx.bezierCurveTo(cx - s * 0.9, cy + s * 0.158, cx - s * 0.46, cy - s * 0.725, cx, cy - s * 0.315);
+  ctx.bezierCurveTo(cx + s * 0.46, cy - s * 0.725, cx + s * 0.9, cy + s * 0.158, cx, cy + s * 0.646);
+  ctx.closePath();
 }
 
 /** Heater shield. The dividend sits in the face, above the point. */
@@ -134,9 +132,9 @@ const DECK_LIP_V = 0.2;
 const LABEL_PX = 256;
 /** Shared burn glow. One object, assigned by reference, so a crowd of shards does not allocate. */
 const BURN_EMISSIVE = new Color3(1, 0.55, 0.15);
-/** Rearmost shield frame. Later layers mix toward the bright green. */
-const SHIELD_MINT = new Color3(0.15, 0.85, 0.65);
-const SHIELD_BRIGHT = new Color3(0.62, 1, 0.22);
+/** Rearmost shield frame. Later layers mix toward a brighter blue. */
+const SHIELD_BLUE = new Color3(0.22, 0.48, 0.95);
+const SHIELD_BRIGHT = new Color3(0.62, 0.86, 1);
 /** How far each extra shield frame steps toward the camera. Local -Z faces the viewer. */
 const SHIELD_LAYER_Z = 0.72;
 /** A clean break can spawn a dozen meshes. Build a few per frame so that spike stays small. */
@@ -558,8 +556,8 @@ export class SpaceView {
       baseEmissive = new Color3(0.55, 0.1, 0.16);
     } else if (kind === "shield") {
       root = CreateSphere(`body-${id}`, { diameter: 1.15, segments: 12 }, this.scene);
-      baseDiffuse = new Color3(0.25, 0.95, 0.7);
-      baseEmissive = new Color3(0.15, 0.45, 0.3);
+      baseDiffuse = new Color3(0.25, 0.5, 0.95);
+      baseEmissive = new Color3(0.1, 0.22, 0.55);
     } else if (burning) {
       // Born already burning (a clean break). They live ~0.55s, so skip the
       // displaced flat-shaded rock. A coarse sphere is enough, and the shared
@@ -579,7 +577,7 @@ export class SpaceView {
     mat.specularColor = isPickup(kind) ? new Color3(0.3, 0.4, 0.35) : new Color3(0.12, 0.1, 0.08);
     if (kind === "asteroid" && burning) mat.backFaceCulling = false;
     root.material = mat;
-    // The pickup is the tools or shield billboard, not a ball behind it.
+    // The pickup is the heart or shield billboard, not a ball behind it.
     if (isPickup(kind)) root.isVisible = false;
 
     // World-space badge. Parenting it to the tumbling rock swung the number behind the mesh.
@@ -616,22 +614,23 @@ export class SpaceView {
       const shape = s * (life ? 0.46 : 0.42);
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      if (life) traceTools(ctx, c, c, shape);
+      if (life) traceHeart(ctx, c, c, shape);
       else traceShield(ctx, c, c, shape);
-      ctx.fillStyle = life ? "#f0c14b" : "#2ad4a2";
+      ctx.fillStyle = life ? "#ff3b55" : "#3d8cff";
       ctx.fill();
-      ctx.lineWidth = selected ? 10 : life ? 8 : 12;
-      ctx.strokeStyle = selected ? "#fff3c4" : life ? "#3d2e10" : "#e7fff6";
+      ctx.lineWidth = selected ? 16 : 12;
+      ctx.strokeStyle = selected ? "#ffe7a3" : life ? "#ffd5de" : "#e7f4ff";
       ctx.stroke();
       const fontPx = text.length >= 3 ? 64 : text.length === 1 ? 96 : 80;
       ctx.font = `400 ${fontPx}px system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      // Tools leave the dividend in the gap. Canvas "middle" sits a little high.
+      // Heart digit is centered on the silhouette. Canvas "middle" draws the
+      // ink a little high, so the anchor sits below the heart's midpoint.
       // Shield digit sits on the face, under the wide top.
-      const textY = life ? c + fontPx * 0.06 : c + shape * 0.1;
+      const textY = life ? c + shape * 0.106 + fontPx * 0.078 : c + shape * 0.1;
       ctx.lineWidth = 5;
-      ctx.strokeStyle = life ? "#1c2430" : "#04382c";
+      ctx.strokeStyle = life ? "#4a1020" : "#06233f";
       ctx.strokeText(text, c, textY);
       ctx.fillStyle = "#ffffff";
       ctx.fillText(text, c, textY);
@@ -684,7 +683,7 @@ export class SpaceView {
       const bodyScale = scale * (isPickup(b.kind) ? 0.9 : 1);
       mesh.root.scaling.setAll(bodyScale);
       // Upright badge centered on the rock, a touch toward the camera.
-      // Pickup icons are larger so the tools or shield reads at a glance.
+      // Pickup icons are larger so the heart or shield reads at a glance.
       mesh.labelPlane.position.set(b.x, b.y, b.z - 0.45);
       const iconScale = b.kind === "life" ? 1.82 : b.kind === "shield" ? 1.55 : 1;
       mesh.labelPlane.scaling.setAll(bodyScale * iconScale);
@@ -719,7 +718,7 @@ export class SpaceView {
         mesh.flashEmissive.set(pulse, 0.12, 0.16);
         if (mat.emissiveColor !== mesh.flashEmissive) mat.emissiveColor = mesh.flashEmissive;
       } else {
-        mesh.flashEmissive.set(0.15, 0.55 + Math.sin(this.time * 4) * 0.15, 0.35);
+        mesh.flashEmissive.set(0.15, 0.35 + Math.sin(this.time * 4) * 0.1, 0.85);
         if (mat.emissiveColor !== mesh.flashEmissive) mat.emissiveColor = mesh.flashEmissive;
       }
     }
@@ -802,9 +801,9 @@ export class SpaceView {
     const held = this.shieldLayerMats[layer.depth];
     if (held) return held;
     const color = new Color3(
-      SHIELD_MINT.r + (SHIELD_BRIGHT.r - SHIELD_MINT.r) * layer.bright,
-      SHIELD_MINT.g + (SHIELD_BRIGHT.g - SHIELD_MINT.g) * layer.bright,
-      SHIELD_MINT.b + (SHIELD_BRIGHT.b - SHIELD_MINT.b) * layer.bright,
+      SHIELD_BLUE.r + (SHIELD_BRIGHT.r - SHIELD_BLUE.r) * layer.bright,
+      SHIELD_BLUE.g + (SHIELD_BRIGHT.g - SHIELD_BLUE.g) * layer.bright,
+      SHIELD_BLUE.b + (SHIELD_BRIGHT.b - SHIELD_BLUE.b) * layer.bright,
     );
     const mat = new StandardMaterial(`shieldLayer-${layer.depth}`, this.scene);
     mat.emissiveColor = color;
