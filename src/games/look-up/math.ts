@@ -163,11 +163,11 @@ export const SHIELD_SCORE = 25;
  * Custom matches Normal. Rounded to the nearest percent, and at least 1.
  */
 const DAMAGE_RATE: Record<Difficulty, number> = {
-  easy: 0.25,
-  normal: 0.5,
-  hard: 0.75,
-  hardcore: 1,
-  custom: 0.5,
+  easy: 0.5,
+  normal: 1,
+  hard: 1.5,
+  hardcore: 2,
+  custom: 1,
 };
 
 export function asteroidDamage(label: number, difficulty: Difficulty): number {

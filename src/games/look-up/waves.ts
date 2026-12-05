@@ -106,12 +106,12 @@ export function shouldSpawnBonus(cfg: WaveConfig, rng: Rng): boolean {
 }
 
 /**
- * Shield pickups offered this wave. One from the start, then another every three waves, at most four.
- * Wave 1–3 → 1, 4–6 → 2, 7–9 → 3, 10 and after → 4.
+ * Shield pickups offered this wave. One through the early waves, then two.
+ * Wave 1–6 → 1, wave 7 and after → 2.
  */
 export function shieldSpawnCount(wave: number): number {
   const w = Math.max(1, Math.floor(wave));
-  return Math.min(4, 1 + Math.floor((w - 1) / 3));
+  return w < 7 ? 1 : 2;
 }
 
 /** Asteroids in play. A seventh hazard is not released until some are gone. */

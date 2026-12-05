@@ -45,14 +45,9 @@ describe("look-up lives and hazard cap", () => {
 
   it("offers more shields as the waves go on", () => {
     expect(shieldSpawnCount(1)).toBe(1);
-    expect(shieldSpawnCount(2)).toBe(1);
-    expect(shieldSpawnCount(3)).toBe(1);
-    expect(shieldSpawnCount(4)).toBe(2);
-    expect(shieldSpawnCount(6)).toBe(2);
-    expect(shieldSpawnCount(7)).toBe(3);
-    expect(shieldSpawnCount(9)).toBe(3);
-    expect(shieldSpawnCount(10)).toBe(4);
-    expect(shieldSpawnCount(18)).toBe(4);
+    expect(shieldSpawnCount(6)).toBe(1);
+    expect(shieldSpawnCount(7)).toBe(2);
+    expect(shieldSpawnCount(18)).toBe(2);
     expect(shieldSpawnCount(0)).toBe(1);
   });
 
