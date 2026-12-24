@@ -41,13 +41,19 @@ export function replacementTarget(bodies: readonly AimBody[]): string | null {
 
 /**
  * Keep `currentId` while that body can still be aimed.
+ * A rock stays even if a closer rock or a pickup appears.
+ * An auto-selected pickup yields as soon as a fully visible rock can be aimed.
+ * A pickup the player chose stays until it is gone.
  * Otherwise take the first-wave pick, or the biggest-number replacement.
  */
 export function stickyTarget(
   currentId: string | null,
   bodies: readonly AimBody[],
   firstPick: boolean,
+  manual = false,
 ): string | null {
-  if (currentId && bodies.some((b) => b.id === currentId && b.aimable)) return currentId;
+  const current = currentId ? bodies.find((b) => b.id === currentId && b.aimable) : undefined;
+  const asteroidReady = bodies.some((b) => b.aimable && b.kind === "asteroid");
+  if (current && (manual || current.kind === "asteroid" || !asteroidReady)) return current.id;
   return firstPick ? initialTarget(bodies) : replacementTarget(bodies);
 }

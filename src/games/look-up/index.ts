@@ -29,7 +29,7 @@ import {
   splitDivisors,
   splitScore,
 } from "./math";
-import { initialTarget, replacementTarget, type AimBody } from "./aim";
+import { initialTarget, stickyTarget, type AimBody } from "./aim";
 import { tierForWave } from "./art";
 import {
   IMPACT_Y,
@@ -127,8 +127,10 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   let shield = 0;
   let score = 0;
   let selectedId: string | null = null;
-  /** False until this wave has aimed something. The first pick stays closest-to-impact. */
-  let openedTarget = false;
+  /** False until a rock has been the target. The first rock pick stays closest. */
+  let aimedAsteroid = false;
+  /** True when the player chose the current target. A chosen pickup is not stolen by a rock. */
+  let manualAim = false;
   /** Body id the current choice buttons were built for. Wrong answers reuse them. */
   let taskForId: string | null = null;
   let task: MathTask | undefined;
@@ -256,9 +258,11 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     }));
   }
 
-  function adoptTarget(id: string | null): void {
+  function adoptTarget(id: string | null, manual = false): void {
     selectedId = id;
-    if (id) openedTarget = true;
+    manualAim = Boolean(id) && manual;
+    const body = id ? bodies.find((b) => b.id === id) : undefined;
+    if (body?.kind === "asteroid") aimedAsteroid = true;
   }
 
   /** First aim of a wave: the closest fully visible rock. */
@@ -266,14 +270,13 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     adoptTarget(initialTarget(aimCandidates()));
   }
 
-  /** After the held target is gone: the biggest fully visible number. */
-  function pickReplacementTarget(): void {
-    adoptTarget(replacementTarget(aimCandidates()));
-  }
-
-  function pickWhenEmpty(): void {
-    if (openedTarget) pickReplacementTarget();
-    else pickInitialTarget();
+  /** Keep a held rock. An auto-selected pickup yields once a rock can be aimed. */
+  function syncAutoTarget(): boolean {
+    const prev = selectedId;
+    const next = stickyTarget(selectedId, aimCandidates(), !aimedAsteroid, manualAim);
+    if (next === prev) return false;
+    adoptTarget(next, false);
+    return true;
   }
 
   function inboundAlive(): number {
@@ -346,10 +349,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       if (label !== undefined) {
         releaseInbound(label);
         spawnCooldown = activeCfg.maxConcurrent <= 1 ? 0 : activeCfg.spawnGap;
-        if (!selectedId) {
-          pickWhenEmpty();
-          showTaskForSelection();
-        }
+        if (syncAutoTarget()) showTaskForSelection();
       }
     }
     // Pickups are not hazards, so a full screen of rocks does not block them.
@@ -437,7 +437,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     bodies = [];
     shots = [];
     selectedId = null;
-    openedTarget = false;
+    aimedAsteroid = false;
+    manualAim = false;
     taskForId = null;
     task = undefined;
     pendingLabels = rng.shuffle(spawnValues(activeCfg, rng));
@@ -740,8 +741,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     if (!id) return;
     const body = bodies.find((b) => b.id === id && canAim(b));
     if (!body) return;
-    selectedId = body.id;
-    openedTarget = true;
+    adoptTarget(body.id, true);
     showTaskForSelection();
   }
   canvas.addEventListener("pointerdown", onPointerDown);
@@ -768,8 +768,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
           e.dir === "left" || e.dir === "up"
             ? threats[(idx - 1 + threats.length) % threats.length]
             : threats[(idx + 1) % threats.length];
-        selectedId = next.id;
-        openedTarget = true;
+        adoptTarget(next.id, true);
         showTaskForSelection();
         break;
       }
@@ -797,16 +796,14 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       body.z *= 0.985;
     }
     bodies = bodies.filter((b) => !(b.burning && b.burnTimer <= 0));
-    const current = selectedBody();
-    if (!current) {
-      const prev = selectedId;
-      // The held rock is gone (split, collected, or it hit the deck). The first
-      // pick of the wave stays closest-to-impact; every later pick is the biggest number.
-      pickWhenEmpty();
-      // A clean split leaves every child burning, so this branch runs until one
-      // is aimable. Rebuilding the panel every frame was a hitch on that crowd.
-      if (feedbackTimer <= 0 && selectedId !== prev) showTaskForSelection();
-    }
+    const prev = selectedId;
+    // A held rock stays put. An auto-selected pickup yields once a rock is fully
+    // visible. After the held target is gone, the first rock is closest and every
+    // later pick is the biggest number.
+    syncAutoTarget();
+    // A clean split leaves every child burning, so this branch runs until one
+    // is aimable. Rebuilding the panel every frame was a hitch on that crowd.
+    if (feedbackTimer <= 0 && selectedId !== prev) showTaskForSelection();
   }
 
   function update(dt: number): void {
@@ -819,7 +816,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       if (feedbackTimer > 0) {
         feedbackTimer -= dt;
         if (feedbackTimer <= 0) {
-          if (!selectedBody()) pickWhenEmpty();
+          syncAutoTarget();
           showTaskForSelection();
         }
       }

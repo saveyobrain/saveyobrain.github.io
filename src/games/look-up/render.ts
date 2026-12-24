@@ -240,6 +240,7 @@ export class SpaceView {
   private stationRoot: TransformNode | null = null;
   private deckMat: StandardMaterial | null = null;
   private starTex: DynamicTexture | null = null;
+  private starField: Mesh | null = null;
   private tier: StationTier = 1;
   private time = 0;
   private pulse = 0;
@@ -268,7 +269,8 @@ export class SpaceView {
     sun.diffuse = new Color3(0.85, 0.92, 1);
 
     this.buildStation(TIER_KITS[this.tier]);
-    this.buildStars();
+    this.starField = this.buildStars();
+    this.fitStars();
   }
 
   /** Visual tier swap (upgrade economy can call this; waves stub it for now). */
@@ -463,6 +465,37 @@ export class SpaceView {
     mat.backFaceCulling = false;
     plane.material = mat;
     return plane;
+  }
+
+  /**
+   * The backdrop is a fixed plane. On a wide canvas the camera frustum at that
+   * plane is wider than the plane, which left black bars down both sides.
+   * Scale the plane to the live frustum and repeat the texture so stars keep
+   * their size after a resize or an orientation change.
+   */
+  private fitStars(): void {
+    const plane = this.starField;
+    if (!plane) return;
+    const cam = this.camera;
+    const engine = this.scene.getEngine();
+    const aspect = Math.max(0.5, engine.getAspectRatio(cam));
+    const dist = plane.position.z - cam.position.z;
+    const halfH = Math.tan(cam.fov * 0.5) * dist;
+    const halfW = halfH * aspect;
+    const margin = 1.15;
+    const needW = halfW * 2 * margin;
+    const top = cam.position.y + halfH;
+    const bot = cam.position.y - halfH;
+    const needH = Math.max(plane.position.y - bot, top - plane.position.y) * 2 * margin;
+    const sx = Math.max(1, needW / 38);
+    const sy = Math.max(1, needH / 28);
+    if (Math.abs(plane.scaling.x - sx) < 0.001 && Math.abs(plane.scaling.y - sy) < 0.001) return;
+    plane.scaling.x = sx;
+    plane.scaling.y = sy;
+    if (this.starTex) {
+      this.starTex.uScale = sx;
+      this.starTex.vScale = sy;
+    }
   }
 
   /** Frustum half-extents at the play plane (z≈0) for off-screen spawn placement. */
@@ -761,6 +794,7 @@ export class SpaceView {
   update(dt: number, shieldCharges: number): void {
     this.time += dt;
     this.pulse += dt;
+    this.fitStars();
     this.aimCannons();
     if (this.starTex) {
       // Positive vOffset walks the field down the screen, toward the station.
@@ -818,8 +852,11 @@ export class SpaceView {
   /** Pick body under screen pointer; returns id or null. */
   pickBody(canvas: HTMLCanvasElement, clientX: number, clientY: number): string | null {
     const rect = canvas.getBoundingClientRect();
-    const x = ((clientX - rect.left) / rect.width) * canvas.width;
-    const y = ((clientY - rect.top) / rect.height) * canvas.height;
+    // Babylon's pick ray expects CSS pixels and applies hardware scaling itself.
+    // Passing the drawing-buffer size double-scales the point whenever the
+    // device pixel ratio is above 1, so the click misses the rock.
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
     const pick = this.scene.pick(x, y, (m) => this.bodyIdOf(m) !== null);
     if (!pick?.hit || !pick.pickedMesh) return null;
     return this.bodyIdOf(pick.pickedMesh);
