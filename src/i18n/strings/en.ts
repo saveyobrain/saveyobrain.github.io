@@ -106,9 +106,9 @@ export const en: Strings = {
     introRules:
       "Pick a proper divisor D of N (not 1, not N). A hit splits the rock into D pieces labeled N\u00f7D. Odd primes burn safely. Wrong picks ricochet. Shields and lives are numbered too: a proper divisor collects them, and so does landing on the station. Health starts at 100%. A rock deals a share of its number as damage: half on Easy, three quarters on Normal, the full number on Hard, and one and a half times on Hardcore. Shield percent is spent first; leftover damage hits health. A shield adds 25% (max 150%). A life adds 25% health (max 100%). A rock that is not fully in view is marked Target incoming and cannot be fired on.",
     controls:
-      "Target: the closest fully visible rock is selected first and stays selected until it is gone; the next pick is the biggest number (tap a rock, shield, or life, or use arrows). Answer: keys 1-4 or tap. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
+      "Target: rocks are selected before shields and lives. The closest fully visible rock is selected first and stays selected until it is gone; the next pick is the biggest number. A shield or life is chosen only when no rock can be aimed (tap a rock, shield, or life, or use arrows). Answer: keys 1-4 or tap. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
     controlsEntry:
-      "Target: the closest fully visible rock is selected first and stays selected until it is gone; the next pick is the biggest number (tap a rock, shield, or life, or use arrows). Answer: type a divisor and press Fire or Enter. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
+      "Target: rocks are selected before shields and lives. The closest fully visible rock is selected first and stays selected until it is gone; the next pick is the biggest number. A shield or life is chosen only when no rock can be aimed (tap a rock, shield, or life, or use arrows). Answer: type a divisor and press Fire or Enter. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
     fire: "Fire",
     divisorLabel: "Divisor",
     wave: (n) => `Wave ${n}`,
