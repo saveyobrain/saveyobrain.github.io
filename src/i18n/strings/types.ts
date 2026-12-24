@@ -95,10 +95,15 @@ export interface Strings {
     divisorLabel: string;
     wave: (n: number) => string;
     score: (n: number) => string;
-    lives: (n: number, max: number) => string;
+    /** Station health, 0–100. */
+    health: (n: number) => string;
+    healthLabel: string;
     shields: (n: number) => string;
+    shieldLabel: string;
     taskPrompt: (n: number) => string;
-    /** Numbered life: a proper divisor collects it. */
+    /** Off-screen asteroid: shown with the red arrow, not yet targetable. */
+    targetIncoming: string;
+    /** Numbered repair: a proper divisor collects it. */
     lifePrompt: (n: number) => string;
     /** Numbered shield: a proper divisor collects it. */
     shieldPrompt: (n: number) => string;
