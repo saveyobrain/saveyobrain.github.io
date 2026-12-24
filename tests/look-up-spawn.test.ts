@@ -10,8 +10,12 @@ import {
   SPLIT_SEPARATION,
   approachSpeedScale,
   barrelPitch,
+  VISIBLE_RADIUS,
   frustumAtPlane,
+  incomingMarker,
+  isFullyVisible,
   isInsideFrustum,
+  projectToScreen,
   pickApproachSpawn,
   pickSeparatedApproach,
   placeAroundBreak,
@@ -164,5 +168,30 @@ describe("look-up spawn", () => {
     // Left mount is mirrored, so the same world offsets flip the local pitch.
     expect(barrelPitch(0.45, 0.55, 6, 1, -1)).toBeGreaterThan(0);
     expect(barrelPitch(0.45, 0.55, -6, 1, -1)).toBeLessThan(0);
+  });
+
+  it("treats a rock as incoming until its whole body is inside the frustum", () => {
+    const frustum = frustumAtPlane(CAMERA.distance, CAMERA.fov, 16 / 10, CAMERA.centerY);
+    expect(isFullyVisible({ x: 0, y: frustum.centerY }, frustum)).toBe(true);
+    const top = frustum.centerY + frustum.halfH;
+    expect(isFullyVisible({ x: 0, y: top + 0.2 }, frustum)).toBe(false);
+    expect(isFullyVisible({ x: 0, y: top - VISIBLE_RADIUS + 0.2 }, frustum)).toBe(false);
+    expect(isFullyVisible({ x: 0, y: top - VISIBLE_RADIUS - 0.05 }, frustum)).toBe(true);
+    expect(isFullyVisible({ x: frustum.halfW - VISIBLE_RADIUS + 0.2, y: frustum.centerY }, frustum)).toBe(false);
+  });
+
+  it("points an incoming marker at a rock above the viewport", () => {
+    const camera = { x: 0, y: CAMERA.centerY, z: -CAMERA.distance, fov: CAMERA.fov };
+    const width = 1280;
+    const height = 800;
+    const center = projectToScreen({ x: 0, y: CAMERA.centerY, z: 0 }, camera, width, height);
+    expect(center.x).toBeCloseTo(width / 2, 0);
+    expect(center.y).toBeCloseTo(height / 2, 0);
+    const above = projectToScreen({ x: 1.5, y: CAMERA.centerY + 12, z: 0 }, camera, width, height);
+    expect(above.y).toBeLessThan(0);
+    const marker = incomingMarker(above, width, height);
+    expect(marker.edge).toBe("top");
+    expect(marker.y).toBeLessThan(height * 0.2);
+    expect(Math.abs(marker.angle)).toBeLessThan(45);
   });
 });

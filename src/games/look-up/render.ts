@@ -132,10 +132,11 @@ const DECK_LIP_V = 0.2;
 const LABEL_PX = 256;
 /** Shared burn glow. One object, assigned by reference, so a crowd of shards does not allocate. */
 const BURN_EMISSIVE = new Color3(1, 0.55, 0.15);
-/** Original mint, held less transparent than the first wireframe. */
-const SHIELD_MINT = new Color3(0.15, 0.85, 0.65);
-const SHIELD_BRIGHT = new Color3(0.45, 1, 0.28);
-const SHIELD_ALPHA = 0.72;
+/** Rearmost shield frame. Later layers mix toward a brighter blue. */
+const SHIELD_BLUE = new Color3(0.22, 0.48, 0.95);
+const SHIELD_BRIGHT = new Color3(0.62, 0.86, 1);
+/** How far each extra shield frame steps toward the camera. Local -Z faces the viewer. */
+const SHIELD_LAYER_Z = 0.72;
 /** A clean break can spawn a dozen meshes. Build a few per frame so that spike stays small. */
 const NEW_MESHES_PER_FRAME = 4;
 
@@ -234,9 +235,8 @@ export class SpaceView {
   private readonly cannons: CannonRig[] = [];
   /** Nested mint wireframes. One stroke per slot; a thick shell uses two. */
   private shieldShells: Mesh[] = [];
-  /** Shared across rebuilds so a new wave does not leak a material per stroke. */
-  private shieldMintMat: StandardMaterial | null = null;
-  private shieldBrightMat: StandardMaterial | null = null;
+  /** One material per depth, shared across station rebuilds. */
+  private shieldLayerMats: StandardMaterial[] = [];
   private stationRoot: TransformNode | null = null;
   private deckMat: StandardMaterial | null = null;
   private starTex: DynamicTexture | null = null;
@@ -473,6 +473,15 @@ export class SpaceView {
     return frustumAtPlane(Math.abs(cam.position.z), cam.fov, aspect, cam.position.y);
   }
 
+  cameraPose(): { x: number; y: number; z: number; fov: number } {
+    return {
+      x: this.camera.position.x,
+      y: this.camera.position.y,
+      z: this.camera.position.z,
+      fov: this.camera.fov,
+    };
+  }
+
   /** Aim both cannons toward a world-space point (current target asteroid). */
   setAimTarget(target: { x: number; y: number; z: number } | null): void {
     this.aimTarget = target ? new Vector3(target.x, target.y, target.z) : null;
@@ -543,12 +552,12 @@ export class SpaceView {
     let baseEmissive: Color3;
     if (kind === "life") {
       root = CreateSphere(`body-${id}`, { diameter: 1.15, segments: 12 }, this.scene);
-      baseDiffuse = new Color3(0.95, 0.35, 0.42);
-      baseEmissive = new Color3(0.55, 0.1, 0.16);
+      baseDiffuse = new Color3(0.22, 0.82, 0.4);
+      baseEmissive = new Color3(0.08, 0.42, 0.16);
     } else if (kind === "shield") {
       root = CreateSphere(`body-${id}`, { diameter: 1.15, segments: 12 }, this.scene);
-      baseDiffuse = new Color3(0.25, 0.95, 0.7);
-      baseEmissive = new Color3(0.15, 0.45, 0.3);
+      baseDiffuse = new Color3(0.25, 0.5, 0.95);
+      baseEmissive = new Color3(0.1, 0.22, 0.55);
     } else if (burning) {
       // Born already burning (a clean break). They live ~0.55s, so skip the
       // displaced flat-shaded rock. A coarse sphere is enough, and the shared
@@ -607,10 +616,10 @@ export class SpaceView {
       ctx.lineCap = "round";
       if (life) traceHeart(ctx, c, c, shape);
       else traceShield(ctx, c, c, shape);
-      ctx.fillStyle = life ? "#ff3b55" : "#2ad4a2";
+      ctx.fillStyle = life ? "#2fce68" : "#3d8cff";
       ctx.fill();
       ctx.lineWidth = selected ? 16 : 12;
-      ctx.strokeStyle = selected ? "#ffe7a3" : life ? "#ffd5de" : "#e7fff6";
+      ctx.strokeStyle = selected ? "#ffe7a3" : life ? "#d9ffe4" : "#e7f4ff";
       ctx.stroke();
       const fontPx = text.length >= 3 ? 64 : text.length === 1 ? 96 : 80;
       ctx.font = `400 ${fontPx}px system-ui, sans-serif`;
@@ -621,7 +630,7 @@ export class SpaceView {
       // Shield digit sits on the face, under the wide top.
       const textY = life ? c + shape * 0.106 + fontPx * 0.078 : c + shape * 0.1;
       ctx.lineWidth = 5;
-      ctx.strokeStyle = life ? "#4a1020" : "#04382c";
+      ctx.strokeStyle = life ? "#0c3a1c" : "#06233f";
       ctx.strokeText(text, c, textY);
       ctx.fillStyle = "#ffffff";
       ctx.fillText(text, c, textY);
@@ -706,10 +715,10 @@ export class SpaceView {
         }
       } else if (b.kind === "life") {
         const pulse = 0.45 + Math.sin(this.time * 4) * 0.2;
-        mesh.flashEmissive.set(pulse, 0.12, 0.16);
+        mesh.flashEmissive.set(0.08, pulse, 0.16);
         if (mat.emissiveColor !== mesh.flashEmissive) mat.emissiveColor = mesh.flashEmissive;
       } else {
-        mesh.flashEmissive.set(0.15, 0.55 + Math.sin(this.time * 4) * 0.15, 0.35);
+        mesh.flashEmissive.set(0.15, 0.35 + Math.sin(this.time * 4) * 0.1, 0.85);
         if (mat.emissiveColor !== mesh.flashEmissive) mat.emissiveColor = mesh.flashEmissive;
       }
     }
@@ -760,54 +769,49 @@ export class SpaceView {
     this.syncShieldWire(shieldCharges);
   }
 
-  /** Thin mint frame at one charge. Each further charge thickens the outer shell, then adds another. */
-  private syncShieldWire(count: number): void {
+  /** First frame stays put and more transparent. Each extra 25% adds a brighter frame toward the camera. */
+  private syncShieldWire(percent: number): void {
     const root = this.stationRoot;
     if (!root) return;
-    const layers = shieldLayers(count);
-    let strokes = 0;
-    for (const layer of layers) strokes += layer.thick ? 2 : 1;
-    while (this.shieldShells.length < strokes) {
+    const layers = shieldLayers(percent);
+    while (this.shieldShells.length < layers.length) {
       const mesh = CreateBox(
         `shieldHint-${this.shieldShells.length}`,
         { width: DECK_WORLD_W * 0.66, height: 0.28, depth: 1.6 },
         this.scene,
       );
       mesh.parent = root;
-      mesh.position = new Vector3(0, IMPACT_Y + 0.05, 0.05);
       mesh.isPickable = false;
       this.shieldShells.push(mesh);
     }
     const breathe = 1 + Math.sin(this.pulse * 2.4) * 0.05;
-    let slot = 0;
-    for (let shell = 0; shell < layers.length; shell++) {
-      const layer = layers[shell];
-      const lines = layer.thick ? 2 : 1;
-      for (let twin = 0; twin < lines; twin++) {
-        const mesh = this.shieldShells[slot];
-        slot += 1;
-        mesh.isVisible = true;
-        mesh.material = this.wireMat(layer.bright);
-        const span = (1 + shell * 0.22) * (twin === 1 ? 1.028 : 1);
-        mesh.scaling.set(span, span * breathe, span);
-      }
+    for (let i = 0; i < layers.length; i++) {
+      const layer = layers[i];
+      const mesh = this.shieldShells[i];
+      mesh.isVisible = true;
+      mesh.material = this.layerMat(layer);
+      mesh.position.set(0, IMPACT_Y + 0.05, 0.05 - layer.depth * SHIELD_LAYER_Z);
+      mesh.scaling.set(breathe, breathe, breathe);
     }
-    for (; slot < this.shieldShells.length; slot++) this.shieldShells[slot].isVisible = false;
+    for (let i = layers.length; i < this.shieldShells.length; i++) this.shieldShells[i].isVisible = false;
   }
 
-  /** Mint for the original frame and later shells. Bright stays the thin shell added at three. */
-  private wireMat(bright: boolean): StandardMaterial {
-    const held = bright ? this.shieldBrightMat : this.shieldMintMat;
+  /** Same size as the original frame. Depth only changes how close it sits to the viewer. */
+  private layerMat(layer: { depth: number; alpha: number; bright: number }): StandardMaterial {
+    const held = this.shieldLayerMats[layer.depth];
     if (held) return held;
-    const mat = new StandardMaterial(bright ? "shieldBright" : "shieldMint", this.scene);
-    const color = bright ? SHIELD_BRIGHT : SHIELD_MINT;
+    const color = new Color3(
+      SHIELD_BLUE.r + (SHIELD_BRIGHT.r - SHIELD_BLUE.r) * layer.bright,
+      SHIELD_BLUE.g + (SHIELD_BRIGHT.g - SHIELD_BLUE.g) * layer.bright,
+      SHIELD_BLUE.b + (SHIELD_BRIGHT.b - SHIELD_BLUE.b) * layer.bright,
+    );
+    const mat = new StandardMaterial(`shieldLayer-${layer.depth}`, this.scene);
     mat.emissiveColor = color;
     mat.diffuseColor = color;
-    mat.alpha = bright ? 0.95 : SHIELD_ALPHA;
+    mat.alpha = layer.alpha;
     mat.wireframe = true;
     mat.disableLighting = true;
-    if (bright) this.shieldBrightMat = mat;
-    else this.shieldMintMat = mat;
+    this.shieldLayerMats[layer.depth] = mat;
     return mat;
   }
 
