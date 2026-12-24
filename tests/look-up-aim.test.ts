@@ -55,6 +55,24 @@ describe("look up aim", () => {
     const life = { id: "life", kind: "life" as const, label: 12, dist: 1, aimable: true };
     expect(initialTarget([pickup, life])).toBe("life");
     expect(replacementTarget([pickup, life])).toBe("shield");
-    expect(stickyTarget("life", [pickup, life, rock("new", 30, 2)], false)).toBe("life");
+    expect(initialTarget([pickup, rock("near", 16, 3)])).toBe("near");
+  });
+
+  it("lets an auto-selected pickup yield once a rock can be aimed", () => {
+    const shield = { id: "shield", kind: "shield" as const, label: 20, dist: 1, aimable: true };
+    const bodies = [shield, rock("far-big", 36, 8), rock("near", 12, 2)];
+    expect(stickyTarget("shield", bodies, true)).toBe("near");
+    expect(stickyTarget("shield", bodies, false)).toBe("far-big");
+  });
+
+  it("keeps a pickup the player chose even after a rock appears", () => {
+    const shield = { id: "shield", kind: "shield" as const, label: 20, dist: 1, aimable: true };
+    expect(stickyTarget("shield", [shield, rock("near", 12, 2)], true, true)).toBe("shield");
+  });
+
+  it("does not let a pickup or a closer rock steal a held asteroid", () => {
+    const held = rock("held", 18, 6);
+    const shield = { id: "shield", kind: "shield" as const, label: 40, dist: 1, aimable: true };
+    expect(stickyTarget("held", [held, rock("closer", 12, 1), shield], false)).toBe("held");
   });
 });
