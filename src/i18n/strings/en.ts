@@ -145,6 +145,8 @@ export const en: Strings = {
     loadedOf: (good, loaded, need) => `${good} ${loaded}/${need}`,
     boxLabel: (good, amount) => `${good} box, ${amount}`,
     warehouseLabel: "Warehouse boxes",
+    warehouseTitle: "Warehouse",
+    loadHint: "Load the goods in the truck.",
     wrongGood: "That good is not on this order.",
     tooMuch: "That box is more than the truck still needs.",
     nextTruck: "The next truck is waiting at the dock.",

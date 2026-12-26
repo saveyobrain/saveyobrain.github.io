@@ -124,6 +124,8 @@ export interface Strings {
     loadedOf: (good: string, loaded: number, need: number) => string;
     boxLabel: (good: string, amount: number) => string;
     warehouseLabel: string;
+    warehouseTitle: string;
+    loadHint: string;
     wrongGood: string;
     tooMuch: string;
     nextTruck: string;

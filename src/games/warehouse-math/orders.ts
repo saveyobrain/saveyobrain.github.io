@@ -226,5 +226,5 @@ export function sizesFor(difficulty: WarehouseDifficulty, level: number): number
 /** Pixel edge length. Bigger numbers get bigger boxes, with a readable cap. */
 export function boxPixelSize(amount: number, maxAmount: number): number {
   const t = maxAmount <= 1 ? 0 : Math.min(1, (amount - 1) / Math.max(1, maxAmount - 1));
-  return Math.round(52 + t * 36);
+  return Math.round(64 + t * 40);
 }

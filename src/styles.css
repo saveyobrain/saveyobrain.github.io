@@ -1530,41 +1530,30 @@ button {
 
 .game-root.warehouse-math .wm-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.9fr);
-  grid-template-rows: 1fr;
-  gap: 12px;
-  padding: 108px 16px 20px;
-}
-
-.game-root.warehouse-math .wm-warehouse {
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: flex-end;
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
-  padding: 16px;
-  overflow: auto;
-  background:
-    linear-gradient(180deg, rgba(255, 248, 230, 0.7), rgba(232, 206, 158, 0.55)),
-    repeating-linear-gradient(90deg, #d7b07a 0 18px, #cfa56c 18px 20px);
-  border: 2px solid #c49a62;
-  border-radius: 16px;
-  touch-action: none;
+  padding: 58px 12px 12px;
 }
 
 .game-root.warehouse-math .wm-dock {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  padding: 12px;
-  background: #cfc3b0;
+  min-height: 0;
+  padding: 10px 12px 8px;
+  background: #d9cfc0;
   border: 2px dashed #9a8b76;
   border-radius: 16px;
 }
 
 .game-root.warehouse-math .wm-truck {
   position: relative;
-  width: min(100%, 280px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 460px);
   transition: transform 0.65s ease, opacity 0.65s ease;
 }
 
@@ -1573,30 +1562,105 @@ button {
   opacity: 0;
 }
 
-.game-root.warehouse-math .wm-truck.is-drop .wm-truck-body {
-  outline: 3px solid #2fbf71;
-  outline-offset: 3px;
+.game-root.warehouse-math .wm-bubble {
+  position: relative;
+  width: min(100%, 420px);
+  padding: 10px 12px 12px;
+  background: #fff;
+  border: 2px solid #eadfc8;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 rgba(80, 60, 20, 0.08);
 }
 
-.game-root.warehouse-math .wm-truck-body {
+.game-root.warehouse-math .wm-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-right: 2px solid #eadfc8;
+  border-bottom: 2px solid #eadfc8;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.game-root.warehouse-math .wm-load-hint {
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: #6e6585;
+}
+
+.game-root.warehouse-math .wm-needs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.game-root.warehouse-math .wm-need {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  background: #fff8ea;
+  border: 2px solid var(--good);
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+.game-root.warehouse-math .wm-thanks {
+  display: none;
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.game-root.warehouse-math .wm-bubble.is-thanks .wm-load-hint,
+.game-root.warehouse-math .wm-bubble.is-thanks .wm-needs {
+  display: none;
+}
+
+.game-root.warehouse-math .wm-thanks.visible {
+  display: block;
+}
+
+.game-root.warehouse-math .wm-rig {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(88px, 0.7fr);
+  grid-template-rows: auto 14px 28px;
+  width: 100%;
+  align-items: end;
+}
+
+.game-root.warehouse-math .wm-bed {
   position: relative;
-  min-height: 120px;
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 118px;
   padding: 10px;
   background: #f0a04a;
-  border: 3px solid #c56d1d;
-  border-radius: 8px 8px 4px 4px;
+  border: 3px solid #b86116;
+  border-radius: 8px 4px 2px 2px;
 }
 
-.game-root.warehouse-math .wm-truck-body::after {
+.game-root.warehouse-math .wm-bed::after {
   content: "";
   position: absolute;
   left: 8px;
   right: 8px;
   bottom: 8px;
-  height: calc(8px + var(--load, 0) * 72px);
-  background: rgba(90, 50, 10, 0.18);
+  height: calc(8px + var(--load, 0) * 64px);
+  background: rgba(90, 50, 10, 0.16);
   border-radius: 4px;
   pointer-events: none;
+}
+
+.game-root.warehouse-math .wm-truck.is-drop .wm-bed {
+  outline: 3px solid #2fbf71;
+  outline-offset: 3px;
 }
 
 .game-root.warehouse-math .wm-cargo {
@@ -1604,15 +1668,16 @@ button {
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 6px;
-  min-height: 88px;
+  min-height: 92px;
 }
 
 .game-root.warehouse-math .wm-cargo.is-empty::before {
   content: "";
   display: block;
   width: 100%;
-  min-height: 72px;
+  min-height: 76px;
   border: 2px dashed rgba(90, 50, 10, 0.28);
   border-radius: 6px;
 }
@@ -1628,78 +1693,162 @@ button {
   background: var(--good);
   color: #fff;
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   border-radius: 6px;
 }
 
 .game-root.warehouse-math .wm-cab {
-  width: 72px;
-  height: 56px;
-  margin-left: auto;
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  height: 92px;
+  margin-left: -3px;
   background: #e8892e;
-  border: 3px solid #c56d1d;
-  border-top: none;
-  border-radius: 0 0 10px 4px;
+  border: 3px solid #b86116;
+  border-radius: 6px 16px 4px 2px;
 }
 
 .game-root.warehouse-math .wm-window {
-  width: 36px;
-  height: 22px;
-  margin: 8px 8px 0 auto;
+  width: 42px;
+  height: 28px;
+  margin: 10px 10px 0 auto;
   background: #d7eefc;
-  border-radius: 4px;
+  border: 2px solid #b86116;
+  border-radius: 4px 10px 3px 3px;
+}
+
+.game-root.warehouse-math .wm-hood {
+  position: absolute;
+  right: -10px;
+  bottom: 10px;
+  width: 16px;
+  height: 28px;
+  background: #e8892e;
+  border: 3px solid #b86116;
+  border-left: none;
+  border-radius: 0 8px 6px 0;
+}
+
+.game-root.warehouse-math .wm-lamp {
+  position: absolute;
+  right: -6px;
+  bottom: 16px;
+  width: 8px;
+  height: 10px;
+  background: #ffe08a;
+  border-radius: 2px;
+}
+
+.game-root.warehouse-math .wm-chassis {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 12px;
+  margin: 0 10px;
+  background: #6b4a28;
+  border-radius: 2px;
 }
 
 .game-root.warehouse-math .wm-wheels {
+  grid-column: 1 / -1;
+  grid-row: 3;
   display: flex;
   justify-content: space-between;
-  padding: 0 18px;
+  padding: 0 28px;
+  margin-top: -16px;
 }
 
 .game-root.warehouse-math .wm-wheels span {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   background: #3b3350;
-  border: 4px solid #6e6585;
+  border: 5px solid #8d849f;
   border-radius: 50%;
+  box-shadow: inset 0 0 0 6px #2a2438;
 }
 
-.game-root.warehouse-math .wm-thanks {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%);
-  padding: 8px 12px;
-  background: #fff;
-  border: 2px solid #eadfc8;
-  border-radius: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
+.game-root.warehouse-math .wm-warehouse-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 230, 0.7), rgba(232, 206, 158, 0.55)),
+    repeating-linear-gradient(90deg, #d7b07a 0 18px, #cfa56c 18px 20px);
+  border: 2px solid #c49a62;
+  border-radius: 16px;
 }
 
-.game-root.warehouse-math .wm-thanks.visible {
-  opacity: 1;
+.game-root.warehouse-math .wm-warehouse-title {
+  margin: 0;
+  padding: 8px 14px 0;
+  font-size: 1.05rem;
+}
+
+.game-root.warehouse-math .wm-warehouse {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 10px 14px 14px;
+  overflow: auto;
+  touch-action: none;
+}
+
+.game-root.warehouse-math .wm-box-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin: auto;
 }
 
 .wm-box,
 .game-root.warehouse-math .wm-box {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 0;
-  border: 3px solid color-mix(in srgb, var(--box) 70%, #5a3a12);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--box) 82%, #fff);
+  padding: 10px 4px 6px;
+  overflow: hidden;
+  border: 3px solid color-mix(in srgb, var(--box) 55%, #6a4318);
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 42%),
+    color-mix(in srgb, var(--box) 78%, #f3d7a8);
   color: #2a2218;
   font: inherit;
   font-weight: 800;
   cursor: grab;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--box) 50%, #5a3a12);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.18),
+    0 4px 0 color-mix(in srgb, var(--box) 40%, #5a3a12);
   touch-action: none;
+}
+
+.wm-box-flap,
+.game-root.warehouse-math .wm-box-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: color-mix(in srgb, var(--box) 70%, #fff);
+  border-bottom: 2px solid color-mix(in srgb, var(--box) 45%, #6a4318);
+}
+
+.wm-box-tape,
+.game-root.warehouse-math .wm-box-tape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 8px;
+  transform: translateX(-50%);
+  background: rgba(255, 244, 214, 0.55);
 }
 
 .game-root.warehouse-math .wm-box:hover {
@@ -1725,13 +1874,18 @@ button {
 
 .wm-box-icon,
 .game-root.warehouse-math .wm-box-icon {
-  font-size: 1.15rem;
+  position: relative;
+  z-index: 1;
+  font-size: 1.25rem;
   line-height: 1;
 }
 
 .wm-box-num,
 .game-root.warehouse-math .wm-box-num {
-  font-size: 1.15rem;
+  position: relative;
+  z-index: 1;
+  font-size: 1.45rem;
+  line-height: 1;
 }
 
 .wm-ghost,
@@ -1752,30 +1906,6 @@ button {
 .wm-flyer {
   z-index: 41;
   transition: left 0.28s ease, top 0.28s ease, transform 0.28s ease;
-}
-
-.game-root.warehouse-math .wm-needs {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  top: max(56px, calc(env(safe-area-inset-top) + 48px));
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  pointer-events: none;
-  z-index: 3;
-}
-
-.game-root.warehouse-math .wm-need {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 10px;
-  background: #fff;
-  border: 2px solid var(--good);
-  border-radius: 10px;
-  font-weight: 800;
 }
 
 .game-root.warehouse-math .wm-hint {
@@ -1803,14 +1933,33 @@ button {
 }
 
 @media (max-width: 720px) {
-  .game-root.warehouse-math .wm-stage {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(180px, 0.9fr) minmax(0, 1.1fr);
-    padding-top: 108px;
+  .game-root.warehouse-math .wm-rig {
+    grid-template-columns: minmax(0, 1.6fr) 78px;
   }
 
-  .game-root.warehouse-math .wm-dock {
-    order: -1;
+  .game-root.warehouse-math .wm-bed {
+    min-height: 96px;
+  }
+
+  .game-root.warehouse-math .wm-cab {
+    height: 78px;
+  }
+
+  .game-root.warehouse-math .wm-cargo,
+  .game-root.warehouse-math .wm-cargo.is-empty::before {
+    min-height: 68px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .game-root.warehouse-math .wm-stage {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-rows: 1fr;
+    padding-top: 52px;
+  }
+
+  .game-root.warehouse-math .wm-truck {
+    width: min(100%, 380px);
   }
 }
 

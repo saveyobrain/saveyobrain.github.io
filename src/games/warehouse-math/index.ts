@@ -59,20 +59,46 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
 
   ctx.root.classList.add("warehouse-math");
 
-  const warehouse = h("div", { class: "wm-warehouse", role: "group", "aria-label": t.warehouseLabel });
+  const warehouseFloor = h("div", { class: "wm-box-grid" });
+  const warehouse = h("div", { class: "wm-warehouse", role: "group", "aria-label": t.warehouseLabel }, warehouseFloor);
+  const warehousePanel = h(
+    "section",
+    { class: "wm-warehouse-panel" },
+    h("h2", { class: "wm-warehouse-title" }, t.warehouseTitle),
+    warehouse,
+  );
   const cargo = h("div", { class: "wm-cargo", "aria-hidden": "true" });
-  const truckBody = h("div", { class: "wm-truck-body" }, cargo);
+  const truckBody = h("div", { class: "wm-bed" }, cargo);
+  const needs = h("div", { class: "wm-needs", role: "status", "aria-live": "polite" });
   const thanks = h("div", { class: "wm-thanks", role: "status" });
+  const bubble = h(
+    "div",
+    { class: "wm-bubble" },
+    h("p", { class: "wm-load-hint" }, t.loadHint),
+    needs,
+    thanks,
+  );
   const truck = h(
     "div",
     { class: "wm-truck", "data-drop": "truck" },
-    thanks,
-    truckBody,
-    h("div", { class: "wm-cab", "aria-hidden": "true" }, h("div", { class: "wm-window" })),
-    h("div", { class: "wm-wheels", "aria-hidden": "true" }, h("span"), h("span")),
+    bubble,
+    h(
+      "div",
+      { class: "wm-rig", "aria-hidden": "true" },
+      truckBody,
+      h(
+        "div",
+        { class: "wm-cab" },
+        h("div", { class: "wm-window" }),
+        h("div", { class: "wm-hood" }),
+        h("div", { class: "wm-lamp" }),
+      ),
+      h("div", { class: "wm-chassis" }),
+      h("div", { class: "wm-wheels" }, h("span"), h("span")),
+    ),
   );
   const dock = h("div", { class: "wm-dock" }, truck);
-  const stage = h("div", { class: "stage wm-stage" }, warehouse, dock);
+  const stage = h("div", { class: "stage wm-stage" }, dock, warehousePanel);
   ctx.root.append(stage);
 
   const hud = createWarehouseHud(() => togglePause());
@@ -132,6 +158,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
         style: `--box: ${look.color}; width: ${size}px; height: ${size}px`,
         "aria-label": t.boxLabel(goodLabel(box.good), box.amount),
       },
+      h("span", { class: "wm-box-flap", "aria-hidden": "true" }),
+      h("span", { class: "wm-box-tape", "aria-hidden": "true" }),
       h("span", { class: "wm-box-icon", "aria-hidden": "true" }, look.icon),
       h("span", { class: "wm-box-num" }, String(box.amount)),
     );
@@ -139,7 +167,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   }
 
   function renderWarehouse(): void {
-    warehouse.replaceChildren(...order.boxes.map((box) => boxButton(box)));
+    warehouseFloor.replaceChildren(...order.boxes.map((box) => boxButton(box)));
   }
 
   function renderCargo(): void {
@@ -165,7 +193,17 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
 
   function syncHud(): void {
     hud.setOrder(level, strings.difficultyLine(strings.difficulty[difficulty]));
-    hud.setLines(order.lines, goodLabel);
+    needs.replaceChildren(
+      ...order.lines.map((line) => {
+        const look = GOOD_LOOK[line.good];
+        return h(
+          "div",
+          { class: "wm-need", style: `--good: ${look.color}` },
+          h("span", { class: "wm-need-icon", "aria-hidden": "true" }, look.icon),
+          h("span", { class: "wm-need-text" }, t.loadedOf(goodLabel(line.good), line.loaded, line.need)),
+        );
+      }),
+    );
   }
 
   function persistLevel(nextLevel: number): void {
@@ -182,6 +220,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     previousGoods = order.lines.map((l) => l.good);
     order = generateOrder(level, difficulty, rng, previousGoods);
     truck.classList.remove("is-leaving", "is-thanks");
+    bubble.classList.remove("is-thanks");
     thanks.textContent = "";
     thanks.classList.remove("visible");
     persistLevel(level);
@@ -271,6 +310,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     persistLevel(level + 1);
     thanks.textContent = pickThanks();
     thanks.classList.add("visible");
+    bubble.classList.add("is-thanks");
     truck.classList.add("is-thanks");
     const wait = reducedMotion ? 200 : THANKS_MS;
     animTimer = window.setTimeout(() => {
@@ -389,6 +429,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       ghost.hidden = false;
       ghost.style.setProperty("--box", vis.color);
       ghost.replaceChildren(
+        h("span", { class: "wm-box-flap", "aria-hidden": "true" }),
+        h("span", { class: "wm-box-tape", "aria-hidden": "true" }),
         h("span", { class: "wm-box-icon", "aria-hidden": "true" }, vis.icon),
         h("span", { class: "wm-box-num" }, String(look.amount)),
       );

@@ -146,6 +146,8 @@ export const ua: Strings = {
     loadedOf: (good, loaded, need) => `${good} ${loaded}/${need}`,
     boxLabel: (good, amount) => `Коробка: ${good}, ${amount}`,
     warehouseLabel: "Коробки на складі",
+    warehouseTitle: "Склад",
+    loadHint: "Завантажте товари у вантажівку.",
     wrongGood: "Цього товару немає в замовленні.",
     tooMuch: "Ця коробка більша, ніж вантажівці ще потрібно.",
     nextTruck: "Наступна вантажівка вже біля рампи.",
