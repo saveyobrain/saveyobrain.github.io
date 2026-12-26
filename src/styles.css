@@ -1521,3 +1521,304 @@ button {
 .game-root.look-up .modal-card p {
   color: #b7c9dc;
 }
+
+/* ---------- Warehouse Math ---------- */
+
+.game-root.warehouse-math {
+  background: #f3e4c4;
+}
+
+.game-root.warehouse-math .wm-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.9fr);
+  grid-template-rows: 1fr;
+  gap: 12px;
+  padding: 108px 16px 20px;
+}
+
+.game-root.warehouse-math .wm-warehouse {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 16px;
+  overflow: auto;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 230, 0.7), rgba(232, 206, 158, 0.55)),
+    repeating-linear-gradient(90deg, #d7b07a 0 18px, #cfa56c 18px 20px);
+  border: 2px solid #c49a62;
+  border-radius: 16px;
+  touch-action: none;
+}
+
+.game-root.warehouse-math .wm-dock {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  background: #cfc3b0;
+  border: 2px dashed #9a8b76;
+  border-radius: 16px;
+}
+
+.game-root.warehouse-math .wm-truck {
+  position: relative;
+  width: min(100%, 280px);
+  transition: transform 0.65s ease, opacity 0.65s ease;
+}
+
+.game-root.warehouse-math .wm-truck.is-leaving {
+  transform: translateX(120%);
+  opacity: 0;
+}
+
+.game-root.warehouse-math .wm-truck.is-drop .wm-truck-body {
+  outline: 3px solid #2fbf71;
+  outline-offset: 3px;
+}
+
+.game-root.warehouse-math .wm-truck-body {
+  position: relative;
+  min-height: 120px;
+  padding: 10px;
+  background: #f0a04a;
+  border: 3px solid #c56d1d;
+  border-radius: 8px 8px 4px 4px;
+}
+
+.game-root.warehouse-math .wm-truck-body::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  height: calc(8px + var(--load, 0) * 72px);
+  background: rgba(90, 50, 10, 0.18);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.game-root.warehouse-math .wm-cargo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 88px;
+}
+
+.game-root.warehouse-math .wm-cargo.is-empty::before {
+  content: "";
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  border: 2px dashed rgba(90, 50, 10, 0.28);
+  border-radius: 6px;
+}
+
+.game-root.warehouse-math .wm-cargo-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  height: calc(36px + var(--fill, 0.3) * 48px);
+  padding: 4px;
+  background: var(--good);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  border-radius: 6px;
+}
+
+.game-root.warehouse-math .wm-cab {
+  width: 72px;
+  height: 56px;
+  margin-left: auto;
+  background: #e8892e;
+  border: 3px solid #c56d1d;
+  border-top: none;
+  border-radius: 0 0 10px 4px;
+}
+
+.game-root.warehouse-math .wm-window {
+  width: 36px;
+  height: 22px;
+  margin: 8px 8px 0 auto;
+  background: #d7eefc;
+  border-radius: 4px;
+}
+
+.game-root.warehouse-math .wm-wheels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 18px;
+}
+
+.game-root.warehouse-math .wm-wheels span {
+  width: 28px;
+  height: 28px;
+  background: #3b3350;
+  border: 4px solid #6e6585;
+  border-radius: 50%;
+}
+
+.game-root.warehouse-math .wm-thanks {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  background: #fff;
+  border: 2px solid #eadfc8;
+  border-radius: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.game-root.warehouse-math .wm-thanks.visible {
+  opacity: 1;
+}
+
+.wm-box,
+.game-root.warehouse-math .wm-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  border: 3px solid color-mix(in srgb, var(--box) 70%, #5a3a12);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--box) 82%, #fff);
+  color: #2a2218;
+  font: inherit;
+  font-weight: 800;
+  cursor: grab;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--box) 50%, #5a3a12);
+  touch-action: none;
+}
+
+.game-root.warehouse-math .wm-box:hover {
+  filter: brightness(1.04);
+}
+
+.game-root.warehouse-math .wm-box:active {
+  cursor: grabbing;
+}
+
+.game-root.warehouse-math .wm-box:focus-visible {
+  outline: 3px solid #4f86ec;
+  outline-offset: 2px;
+}
+
+.game-root.warehouse-math .wm-box.is-gone {
+  opacity: 0.25;
+}
+
+.game-root.warehouse-math .wm-box.is-shake {
+  animation: shake 0.35s ease;
+}
+
+.wm-box-icon,
+.game-root.warehouse-math .wm-box-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.wm-box-num,
+.game-root.warehouse-math .wm-box-num {
+  font-size: 1.15rem;
+}
+
+.wm-ghost,
+.wm-flyer {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+}
+
+.wm-ghost[hidden] {
+  display: none;
+}
+
+.wm-ghost {
+  transform: translate(-50%, -50%);
+}
+
+.wm-flyer {
+  z-index: 41;
+  transition: left 0.28s ease, top 0.28s ease, transform 0.28s ease;
+}
+
+.game-root.warehouse-math .wm-needs {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: max(56px, calc(env(safe-area-inset-top) + 48px));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.game-root.warehouse-math .wm-need {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 10px;
+  background: #fff;
+  border: 2px solid var(--good);
+  border-radius: 10px;
+  font-weight: 800;
+}
+
+.game-root.warehouse-math .wm-hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 12px;
+  background: #3b3350;
+  color: #fff;
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.game-root.warehouse-math .wm-hint.visible {
+  opacity: 1;
+}
+
+.game-root.warehouse-math .hud-left,
+.game-root.warehouse-math .hud-menu {
+  pointer-events: auto;
+}
+
+@media (max-width: 720px) {
+  .game-root.warehouse-math .wm-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(180px, 0.9fr) minmax(0, 1.1fr);
+    padding-top: 108px;
+  }
+
+  .game-root.warehouse-math .wm-dock {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-root.warehouse-math .wm-truck,
+  .wm-flyer,
+  .game-root.warehouse-math .wm-box.is-shake {
+    transition: none;
+    animation: none;
+  }
+}

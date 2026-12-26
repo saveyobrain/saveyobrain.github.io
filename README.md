@@ -27,6 +27,8 @@ Principles:
 | `/support-the-project/`, `/ua/support-the-project/` | Support the project (Buy Me a Coffee + crypto) |
 | `/terms-privacy/`, `/ua/terms-privacy/` | Terms & Privacy |
 | `/games/save-the-light/`, `/ua/games/save-the-light/` | Save the Light |
+| `/games/look-up/`, `/ua/games/look-up/` | Look UP |
+| `/games/warehouse-math/`, `/ua/games/warehouse-math/` | Warehouse Math |
 | `/404.html` | Not found (served by GitHub Pages for unknown paths) |
 
 Editable content lives in Markdown under [`content/<locale>/`](content/) (e.g. `content/en/`, `content/ua/`) with YAML
@@ -43,8 +45,8 @@ turns those files into static HTML with shared chrome, meta tags, and `rel="alte
 | Game | Idea |
 | --- | --- |
 | **Save the Light** | Find the exit of a random maze. Your candle only lights a small area around you and slowly burns down. Solve math tasks to keep it burning. Mazes get bigger, tasks get harder and the candle burns faster as you level up. |
-
-More games are coming.
+| **Look UP** | Protect the space station. Pick correct divisors. Break asteroids. |
+| **Warehouse Math** | A truck shows how many of each good it needs. Pick numbered boxes that add up to the order. |
 
 ### Save the Light controls
 
@@ -75,6 +77,8 @@ public/logo.png          Brand mark
 public/favicon.*         Favicons + web manifest icons
 index.html               Home
 games/save-the-light/    Game HTML entry
+games/look-up/           Look UP HTML entry
+games/warehouse-math/    Warehouse Math HTML entry
 vite/                    Content → HTML plugin and shared chrome
 src/
   pages/                 Home and game entry scripts
@@ -84,6 +88,8 @@ src/
   strings.ts             UI text (English)
   core/                  Shared game engine pieces
   games/save-the-light/  Maze game implementation
+  games/look-up/         Look UP implementation
+  games/warehouse-math/  Warehouse Math implementation
 tests/
 ```
 

@@ -134,4 +134,33 @@ export const en: Strings = {
       hardcore: "Rocks deal one and a half times their number as damage. Type a divisor, then press Fire or Enter.",
     },
   },
+
+  warehouseMath: {
+    title: "Warehouse Math",
+    pageTitle: "Warehouse Math free addition game - Save Yo Brain",
+    description: "Load the truck. Add the numbered boxes until each order is filled.",
+    introGoal: "A truck shows what it needs. Pick boxes that add up to each amount.",
+    controls: "Click a box, or drag it onto the truck. Menu: Esc.",
+    order: (n) => `Order ${n}`,
+    loadedOf: (good, loaded, need) => `${good} ${loaded}/${need}`,
+    boxLabel: (good, amount) => `${good} box, ${amount}`,
+    warehouseLabel: "Warehouse boxes",
+    wrongGood: "That good is not on this order.",
+    tooMuch: "That box is more than the truck still needs.",
+    nextTruck: "The next truck is waiting at the dock.",
+    thanks: ["Thank you!", "Thanks!", "Thanks a lot!"],
+    goods: {
+      milk: "Milk",
+      apples: "Apples",
+      bread: "Bread",
+      eggs: "Eggs",
+      cheese: "Cheese",
+      juice: "Juice",
+    },
+    difficultyHints: {
+      easy: "Boxes are 5, 10, or 15. Each total is a multiple of 10.",
+      normal: "Any box numbers. Later orders ask for more goods.",
+      hard: "Bigger numbers, more goods, and more boxes on the floor.",
+    },
+  },
 };
