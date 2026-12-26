@@ -17,6 +17,7 @@ export default defineConfig({
         main: path.join(root, "index.html"),
         game: path.join(root, "games/save-the-light/index.html"),
         "look-up": path.join(root, "games/look-up/index.html"),
+        "warehouse-math": path.join(root, "games/warehouse-math/index.html"),
         ...contentPageInputs(root),
       },
     },
