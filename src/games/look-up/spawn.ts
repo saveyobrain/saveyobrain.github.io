@@ -266,9 +266,34 @@ export function barrelPitch(
 
 /**
  * Centre-to-edge of the largest asteroid, including its number badge.
- * The rock is fully in the viewport only when this circle sits inside the frustum.
+ * Spawn clearance uses this so a rock starts fully hidden.
  */
 export const VISIBLE_RADIUS = 1.45;
+
+/**
+ * Outer radius of the numbered circle on an asteroid, including the stroke
+ * and the selected-scale bump. A rock can be hit once this circle is fully
+ * inside the viewport, even if the rock body still crosses the edge.
+ */
+export const BADGE_RADIUS = 0.68;
+
+/**
+ * Outer radius of the numbered life heart, including stroke and selected scale.
+ * The icon can be hit once this circle sits inside the viewport.
+ */
+export const LIFE_ICON_RADIUS = 1.22;
+
+/**
+ * Outer radius of the numbered shield icon, including stroke and selected scale.
+ * The icon can be hit once this circle sits inside the viewport.
+ */
+export const SHIELD_ICON_RADIUS = 0.84;
+
+export function aimRadius(kind: "asteroid" | "shield" | "life"): number {
+  if (kind === "life") return LIFE_ICON_RADIUS;
+  if (kind === "shield") return SHIELD_ICON_RADIUS;
+  return BADGE_RADIUS;
+}
 
 export function isFullyVisible(p: { x: number; y: number }, f: PlayFrustum, radius = VISIBLE_RADIUS): boolean {
   return (
