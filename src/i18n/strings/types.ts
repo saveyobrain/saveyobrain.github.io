@@ -121,6 +121,8 @@ export interface Strings {
     introGoal: string;
     controls: string;
     order: (n: number) => string;
+    orderOf: (n: number, total: number) => string;
+    levelComplete: (n: number) => string;
     loadedOf: (good: string, loaded: number, need: number) => string;
     boxLabel: (good: string, amount: number) => string;
     warehouseLabel: string;

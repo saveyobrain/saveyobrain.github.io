@@ -1576,6 +1576,11 @@ button {
   border: 2px solid #eadfc8;
   border-radius: 16px;
   box-shadow: 0 4px 0 rgba(80, 60, 20, 0.08);
+  visibility: hidden;
+}
+
+.game-root.warehouse-math .wm-truck.is-parked .wm-bubble {
+  visibility: visible;
 }
 
 .game-root.warehouse-math .wm-bubble::after {
@@ -1956,6 +1961,10 @@ button {
 }
 
 @media (max-width: 720px) {
+  .game-root.warehouse-math .wm-stage {
+    padding-top: 98px;
+  }
+
   .game-root.warehouse-math .wm-rig {
     grid-template-columns: minmax(0, 1.6fr) 78px;
   }
@@ -2030,6 +2039,7 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .game-root.warehouse-math .wm-truck,
+  .game-root.warehouse-math .wm-bubble,
   .wm-flyer,
   .game-root.warehouse-math .wm-box.is-shake {
     transition: none;

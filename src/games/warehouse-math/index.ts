@@ -16,6 +16,7 @@ import {
   ensureSolvable,
   generateOrder,
   isOrderComplete,
+  ordersForLevel,
   sizesFor,
   tryLoad,
   warehouseDifficulty,
@@ -29,9 +30,10 @@ const WAREHOUSE_DIFFICULTIES: readonly WarehouseDifficulty[] = ["easy", "normal"
 const DRAG_THRESHOLD = 8;
 const LOAD_MS = 280;
 const THANKS_MS = 1400;
+const ARRIVE_MS = 700;
 const LEAVE_MS = 700;
 
-type State = "intro" | "playing" | "paused" | "loading" | "thanks" | "leaving";
+type State = "intro" | "arriving" | "playing" | "paused" | "loading" | "thanks" | "leaving";
 
 function feedbackButton(): ModalButton {
   const locale = getActiveLocale();
@@ -73,7 +75,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   const thanks = h("div", { class: "wm-thanks", role: "status" });
   const bubble = h(
     "div",
-    { class: "wm-bubble" },
+    { class: "wm-bubble", "aria-hidden": "true" },
     h("p", { class: "wm-load-hint" }, t.loadHint),
     needs,
     thanks,
@@ -111,11 +113,13 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   const saved = loadProgress(GAME_ID);
   let difficulty: WarehouseDifficulty = warehouseDifficulty(saved.difficulty);
   let level = options.level ?? saved.levels[difficulty] ?? 1;
+  let orderIndex = 1;
   let order: WarehouseOrder = generateOrder(level, difficulty, rng);
   let previousGoods: GoodId[] = [];
   let loadLock = false;
   let animTimer = 0;
   let nextTimer = 0;
+  let arriveTimer = 0;
   let hintTimer = 0;
 
   const ghost = h("div", { class: "wm-box wm-ghost", hidden: "true" });
@@ -201,7 +205,11 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
   }
 
   function syncHud(): void {
-    hud.setOrder(level, strings.difficultyLine(strings.difficulty[difficulty]));
+    hud.setProgress(
+      strings.level(level),
+      t.orderOf(orderIndex, ordersForLevel(level)),
+      strings.difficultyLine(strings.difficulty[difficulty]),
+    );
     needs.replaceChildren(
       ...order.lines.map((line) => {
         const look = GOOD_LOOK[line.good];
@@ -222,40 +230,54 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     });
   }
 
-  function setupOrder(withIntro = false): void {
+  function setupOrder(mode: "intro" | "arrive" | "hold" = "arrive"): void {
     window.clearTimeout(animTimer);
     window.clearTimeout(nextTimer);
+    window.clearTimeout(arriveTimer);
     loadLock = false;
     previousGoods = order.lines.map((l) => l.good);
     order = generateOrder(level, difficulty, rng, previousGoods);
-    truck.classList.remove("is-thanks");
+    truck.classList.remove("is-thanks", "is-parked");
     bubble.classList.remove("is-thanks");
+    bubble.setAttribute("aria-hidden", "true");
     thanks.textContent = "";
     thanks.classList.remove("visible");
     persistLevel(level);
     renderWarehouse();
     renderCargo();
     syncHud();
-    if (withIntro) {
+    if (mode === "intro") {
       holdTruckOffscreen();
       state = "intro";
       showIntro();
+    } else if (mode === "hold") {
+      holdTruckOffscreen();
+      state = "paused";
     } else {
       arriveTruck();
-      state = "playing";
     }
   }
 
   function holdTruckOffscreen(): void {
-    truck.classList.remove("is-leaving");
+    truck.classList.remove("is-leaving", "is-parked");
     if (reducedMotion) truck.classList.remove("is-arriving");
     else truck.classList.add("is-arriving");
   }
 
+  function parkTruck(): void {
+    truck.classList.remove("is-arriving");
+    truck.classList.add("is-parked");
+    bubble.removeAttribute("aria-hidden");
+    if (state === "arriving") state = "playing";
+  }
+
   function arriveTruck(): void {
-    truck.classList.remove("is-leaving");
+    window.clearTimeout(arriveTimer);
+    truck.classList.remove("is-leaving", "is-parked");
+    bubble.setAttribute("aria-hidden", "true");
+    if (state !== "paused") state = "arriving";
     if (reducedMotion) {
-      truck.classList.remove("is-arriving");
+      parkTruck();
       return;
     }
     truck.classList.add("is-arriving");
@@ -263,6 +285,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => truck.classList.remove("is-arriving"));
     });
+    arriveTimer = window.setTimeout(parkTruck, ARRIVE_MS);
   }
 
   function showIntro(): void {
@@ -270,7 +293,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     if (level === 1 || !sessionStorage.getItem("wm-controls-seen")) lines.push(t.controls);
     sessionStorage.setItem("wm-controls-seen", "1");
     openModal({
-      title: t.order(level),
+      title: strings.level(level),
       lines,
       buttons: [
         { label: strings.start, primary: true, onClick: play },
@@ -302,28 +325,37 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     level = updateProgress(GAME_ID, (p) => {
       p.difficulty = next;
     }).levels[next];
-    setupOrder(true);
+    orderIndex = 1;
+    setupOrder("intro");
   }
 
   function play(): void {
     const starting = state === "intro";
     closeModal();
-    state = "playing";
-    if (starting) {
+    if (starting) track("game_start", { game_id: GAME_ID, level, difficulty });
+    if (starting || !truck.classList.contains("is-parked")) {
+      state = "arriving";
       arriveTruck();
-      track("game_start", { game_id: GAME_ID, level, difficulty });
+      return;
     }
+    state = "playing";
   }
 
   function togglePause(): void {
-    if (state === "playing") {
+    if (state === "playing" || state === "arriving") {
       state = "paused";
       openModal({
         title: strings.menu,
-        lines: [strings.paused, t.order(level)],
+        lines: [strings.paused, strings.level(level), t.orderOf(orderIndex, ordersForLevel(level))],
         buttons: [
           { label: strings.resume, primary: true, onClick: play },
-          { label: strings.restartLevel, onClick: () => setupOrder(true) },
+          {
+            label: strings.restartLevel,
+            onClick: () => {
+              orderIndex = 1;
+              setupOrder("intro");
+            },
+          },
           feedbackButton(),
           { label: strings.backToGames, onClick: ctx.exit },
         ],
@@ -339,8 +371,6 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
 
   function finishOrder(): void {
     state = "thanks";
-    track("level_complete", { game_id: GAME_ID, level, difficulty });
-    persistLevel(level + 1);
     thanks.textContent = pickThanks();
     thanks.classList.add("visible");
     bubble.classList.add("is-thanks");
@@ -348,25 +378,41 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     const wait = reducedMotion ? 200 : THANKS_MS;
     animTimer = window.setTimeout(() => {
       state = "leaving";
+      truck.classList.remove("is-parked");
+      bubble.setAttribute("aria-hidden", "true");
       truck.classList.add("is-leaving");
       const leave = reducedMotion ? 80 : LEAVE_MS;
       nextTimer = window.setTimeout(() => {
+        if (orderIndex < ordersForLevel(level)) {
+          orderIndex += 1;
+          setupOrder("arrive");
+          return;
+        }
+        track("level_complete", { game_id: GAME_ID, level, difficulty });
+        persistLevel(level + 1);
         const buttons: ModalButton[] = [];
         if (level === 3 || level === 7 || (level >= 10 && level % 3 === 0)) buttons.push(supportButton());
+        const finished = level;
         level += 1;
-        setupOrder(false);
-        if (buttons.length > 0) {
-          state = "paused";
-          openModal({
-            title: t.order(level),
-            lines: [t.nextTruck],
-            buttons: [
-              { label: strings.start, primary: true, onClick: play },
-              ...buttons,
-              { label: strings.backToGames, onClick: ctx.exit },
-            ],
-          });
-        }
+        orderIndex = 1;
+        setupOrder("hold");
+        openModal({
+          title: t.levelComplete(finished),
+          lines: [t.nextTruck],
+          buttons: [
+            {
+              label: strings.nextLevel,
+              primary: true,
+              onClick: () => {
+                closeModal();
+                state = "arriving";
+                arriveTruck();
+              },
+            },
+            ...buttons,
+            { label: strings.backToGames, onClick: ctx.exit },
+          ],
+        });
       }, leave);
     }, wait);
   }
@@ -506,13 +552,13 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
 
   const keyboard = createKeyboard((e: InputEvent) => {
     if (e.type === "pause") togglePause();
-    if (e.type === "confirm" && state !== "playing" && state !== "loading") modal?.confirm();
+    if (e.type === "confirm" && state !== "playing" && state !== "loading" && state !== "arriving") modal?.confirm();
   });
 
-  setupOrder(true);
+  setupOrder("intro");
 
   const onVisibility = () => {
-    if (document.hidden && state === "playing") togglePause();
+    if (document.hidden && (state === "playing" || state === "arriving")) togglePause();
   };
   document.addEventListener("visibilitychange", onVisibility);
 
@@ -520,6 +566,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     dispose() {
       window.clearTimeout(animTimer);
       window.clearTimeout(nextTimer);
+      window.clearTimeout(arriveTimer);
       window.clearTimeout(hintTimer);
       document.removeEventListener("visibilitychange", onVisibility);
       warehouse.removeEventListener("click", onBoxClick);

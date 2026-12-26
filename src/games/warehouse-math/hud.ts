@@ -3,12 +3,12 @@ import { h } from "../../core/ui/dom";
 
 export interface WarehouseHud {
   el: HTMLElement;
-  setOrder(n: number, difficultyLabel: string): void;
+  setProgress(levelLabel: string, orderLabel: string, difficultyLabel: string): void;
 }
 
 export function createWarehouseHud(onMenu: () => void): WarehouseHud {
   const strings = getStrings();
-  const t = strings.warehouseMath;
+  const level = h("div", { class: "hud-level wm-level" });
   const order = h("div", { class: "hud-level wm-order" });
   const difficulty = h("div", { class: "hud-level wm-diff" });
 
@@ -29,15 +29,16 @@ export function createWarehouseHud(onMenu: () => void): WarehouseHud {
     h(
       "div",
       { class: "hud-top" },
-      h("div", { class: "hud-left" }, order, difficulty),
+      h("div", { class: "hud-left" }, level, order, difficulty),
       h("div", { class: "hud-right" }, menu),
     ),
   );
 
   return {
     el,
-    setOrder: (n, difficultyLabel) => {
-      order.textContent = t.order(n);
+    setProgress: (levelLabel, orderLabel, difficultyLabel) => {
+      level.textContent = levelLabel;
+      order.textContent = orderLabel;
       difficulty.textContent = difficultyLabel;
     },
   };

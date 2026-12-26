@@ -4,6 +4,7 @@ import {
   canSum,
   generateOrder,
   isOrderComplete,
+  ordersForLevel,
   orderIsSolvable,
   remainingNeed,
   resetBoxIds,
@@ -15,6 +16,17 @@ import {
 const DIFFS: WarehouseDifficulty[] = ["easy", "normal", "hard"];
 
 describe("warehouse math orders", () => {
+  it("starts a level with 2 orders and rises to 5", () => {
+    expect(ordersForLevel(1)).toBe(2);
+    expect(ordersForLevel(2)).toBe(2);
+    expect(ordersForLevel(3)).toBe(3);
+    expect(ordersForLevel(4)).toBe(3);
+    expect(ordersForLevel(5)).toBe(4);
+    expect(ordersForLevel(6)).toBe(4);
+    expect(ordersForLevel(7)).toBe(5);
+    expect(ordersForLevel(12)).toBe(5);
+  });
+
   it("maps saved difficulties onto easy, normal, and hard", () => {
     expect(warehouseDifficulty("easy")).toBe("easy");
     expect(warehouseDifficulty("normal")).toBe("normal");

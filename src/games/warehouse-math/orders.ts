@@ -186,6 +186,12 @@ export function ensureSolvable(order: WarehouseOrder, rng: Rng, sizes: readonly 
   return { lines: order.lines.map((l) => ({ ...l })), boxes };
 }
 
+/** Orders in a level: 2 at the start, then one more every two levels, up to 5. */
+export function ordersForLevel(level: number): number {
+  const n = Math.max(1, Math.floor(level));
+  return Math.min(5, 2 + Math.floor((n - 1) / 2));
+}
+
 export function generateOrder(
   level: number,
   difficulty: WarehouseDifficulty,
