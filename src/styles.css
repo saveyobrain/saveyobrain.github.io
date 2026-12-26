@@ -1542,6 +1542,7 @@ button {
   justify-content: center;
   min-height: 0;
   padding: 10px 12px 8px;
+  overflow: hidden;
   background: #d9cfc0;
   border: 2px dashed #9a8b76;
   border-radius: 16px;
@@ -1554,11 +1555,16 @@ button {
   align-items: center;
   gap: 8px;
   width: min(100%, 460px);
-  transition: transform 0.65s ease, opacity 0.65s ease;
+  transition: transform 0.7s ease, opacity 0.7s ease;
+}
+
+.game-root.warehouse-math .wm-truck.is-arriving {
+  transform: translateX(-140%);
+  transition: none;
 }
 
 .game-root.warehouse-math .wm-truck.is-leaving {
-  transform: translateX(120%);
+  transform: translateX(140%);
   opacity: 0;
 }
 
@@ -1575,7 +1581,7 @@ button {
 .game-root.warehouse-math .wm-bubble::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: 88%;
   bottom: -9px;
   width: 14px;
   height: 14px;
@@ -1812,7 +1818,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 10px 4px 6px;
+  padding: 14px 4px 6px;
   overflow: hidden;
   border: 3px solid color-mix(in srgb, var(--box) 55%, #6a4318);
   border-radius: 7px;
@@ -1872,11 +1878,28 @@ button {
   animation: shake 0.35s ease;
 }
 
+.wm-box-label,
+.game-root.warehouse-math .wm-box-label {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 2.4rem;
+  padding: 3px 7px 4px;
+  background: #fffaf0;
+  border: 2px solid rgba(62, 42, 18, 0.2);
+  border-radius: 8px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
 .wm-box-icon,
 .game-root.warehouse-math .wm-box-icon {
   position: relative;
   z-index: 1;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   line-height: 1;
 }
 
@@ -1884,7 +1907,7 @@ button {
 .game-root.warehouse-math .wm-box-num {
   position: relative;
   z-index: 1;
-  font-size: 1.45rem;
+  font-size: 1.4rem;
   line-height: 1;
 }
 
@@ -1960,6 +1983,48 @@ button {
 
   .game-root.warehouse-math .wm-truck {
     width: min(100%, 380px);
+  }
+
+  .game-root.warehouse-math .wm-rig {
+    grid-template-columns: minmax(78px, 0.7fr) minmax(0, 1.6fr);
+  }
+
+  .game-root.warehouse-math .wm-bed {
+    grid-column: 2;
+    border-radius: 4px 8px 2px 2px;
+  }
+
+  .game-root.warehouse-math .wm-cab {
+    grid-column: 1;
+    margin-left: 0;
+    margin-right: -3px;
+    border-radius: 16px 6px 2px 4px;
+  }
+
+  .game-root.warehouse-math .wm-window {
+    margin: 10px auto 0 10px;
+    border-radius: 10px 4px 3px 3px;
+  }
+
+  .game-root.warehouse-math .wm-hood {
+    right: auto;
+    left: -10px;
+    border-right: none;
+    border-left: 3px solid #b86116;
+    border-radius: 8px 0 0 6px;
+  }
+
+  .game-root.warehouse-math .wm-lamp {
+    right: auto;
+    left: -6px;
+  }
+
+  .game-root.warehouse-math .wm-bubble::after {
+    left: 14%;
+  }
+
+  .game-root.warehouse-math .wm-truck.is-leaving {
+    transform: translateX(-140%);
   }
 }
 

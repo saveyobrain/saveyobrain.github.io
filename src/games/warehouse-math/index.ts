@@ -146,10 +146,23 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     return order.boxes.reduce((m, b) => Math.max(m, b.amount), 1);
   }
 
+  function boxFace(icon: string, amount: number): HTMLElement[] {
+    return [
+      h("span", { class: "wm-box-flap", "aria-hidden": "true" }),
+      h("span", { class: "wm-box-tape", "aria-hidden": "true" }),
+      h(
+        "span",
+        { class: "wm-box-label" },
+        h("span", { class: "wm-box-icon", "aria-hidden": "true" }, icon),
+        h("span", { class: "wm-box-num" }, String(amount)),
+      ),
+    ];
+  }
+
   function boxButton(box: BoxState): HTMLButtonElement {
     const look = GOOD_LOOK[box.good];
     const size = boxPixelSize(box.amount, Math.max(maxAmount(), box.amount));
-    const btn = h(
+    return h(
       "button",
       {
         class: "wm-box",
@@ -158,12 +171,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
         style: `--box: ${look.color}; width: ${size}px; height: ${size}px`,
         "aria-label": t.boxLabel(goodLabel(box.good), box.amount),
       },
-      h("span", { class: "wm-box-flap", "aria-hidden": "true" }),
-      h("span", { class: "wm-box-tape", "aria-hidden": "true" }),
-      h("span", { class: "wm-box-icon", "aria-hidden": "true" }, look.icon),
-      h("span", { class: "wm-box-num" }, String(box.amount)),
+      ...boxFace(look.icon, box.amount),
     );
-    return btn;
   }
 
   function renderWarehouse(): void {
@@ -219,7 +228,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     loadLock = false;
     previousGoods = order.lines.map((l) => l.good);
     order = generateOrder(level, difficulty, rng, previousGoods);
-    truck.classList.remove("is-leaving", "is-thanks");
+    truck.classList.remove("is-thanks");
     bubble.classList.remove("is-thanks");
     thanks.textContent = "";
     thanks.classList.remove("visible");
@@ -228,11 +237,32 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     renderCargo();
     syncHud();
     if (withIntro) {
+      holdTruckOffscreen();
       state = "intro";
       showIntro();
     } else {
+      arriveTruck();
       state = "playing";
     }
+  }
+
+  function holdTruckOffscreen(): void {
+    truck.classList.remove("is-leaving");
+    if (reducedMotion) truck.classList.remove("is-arriving");
+    else truck.classList.add("is-arriving");
+  }
+
+  function arriveTruck(): void {
+    truck.classList.remove("is-leaving");
+    if (reducedMotion) {
+      truck.classList.remove("is-arriving");
+      return;
+    }
+    truck.classList.add("is-arriving");
+    void truck.getBoundingClientRect();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => truck.classList.remove("is-arriving"));
+    });
   }
 
   function showIntro(): void {
@@ -279,7 +309,10 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     const starting = state === "intro";
     closeModal();
     state = "playing";
-    if (starting) track("game_start", { game_id: GAME_ID, level, difficulty });
+    if (starting) {
+      arriveTruck();
+      track("game_start", { game_id: GAME_ID, level, difficulty });
+    }
   }
 
   function togglePause(): void {
@@ -428,12 +461,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
       const vis = GOOD_LOOK[look.good];
       ghost.hidden = false;
       ghost.style.setProperty("--box", vis.color);
-      ghost.replaceChildren(
-        h("span", { class: "wm-box-flap", "aria-hidden": "true" }),
-        h("span", { class: "wm-box-tape", "aria-hidden": "true" }),
-        h("span", { class: "wm-box-icon", "aria-hidden": "true" }, vis.icon),
-        h("span", { class: "wm-box-num" }, String(look.amount)),
-      );
+      ghost.replaceChildren(...boxFace(vis.icon, look.amount));
       ghost.style.width = drag.source.style.width;
       ghost.style.height = drag.source.style.height;
     }
