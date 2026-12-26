@@ -102,13 +102,13 @@ export const en: Strings = {
     pageTitle: "Look UP free divisor math game - Save Yo Brain",
     // Later, if enemies are added: "Break asteroids and enemies."
     description: "Protect the space station. Pick correct divisors. Break asteroids.",
-    introGoal: "Numbered asteroids fall toward your space station. Split them with the cannons before they hit the deck.",
-    introRules:
-      "Pick a proper divisor D of N (not 1, not N). A hit splits the rock into D pieces labeled N\u00f7D. Odd primes burn safely. Wrong picks ricochet. Shields and lives are numbered too: a proper divisor collects them, and so does landing on the station. Health starts at 100%. A rock deals a share of its number as damage: half on Easy, three quarters on Normal, the full number on Hard, and one and a half times on Hardcore. Shield percent is spent first; leftover damage hits health. A shield adds 25% (max 150%). A life adds 25% health (max 100%). A rock that is not fully in view is marked Target incoming and cannot be fired on.",
-    controls:
-      "Target: rocks are selected before shields and lives. The closest fully visible rock is selected first and stays selected until it is gone; the next pick is the biggest number. A shield or life is chosen only when no rock can be aimed (tap a rock, shield, or life, or use arrows). Answer: keys 1-4 or tap. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
-    controlsEntry:
-      "Target: rocks are selected before shields and lives. The closest fully visible rock is selected first and stays selected until it is gone; the next pick is the biggest number. A shield or life is chosen only when no rock can be aimed (tap a rock, shield, or life, or use arrows). Answer: type a divisor and press Fire or Enter. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
+    introGoal: "Numbered asteroids fall toward the station. Split them with the cannons before they hit the deck.",
+    introRules: [
+      "Pick the biggest divisor of the target number. A smaller divisor leaves pieces you still have to split. A 2 or an odd prime burns safely.",
+      "The game picks a target for you. Click or tap a target to hit it first.",
+      "Collect a life to restore station health, or let it land on the station. Collect a shield the same way for extra protection.",
+      "Menu: Esc.",
+    ],
     fire: "Fire",
     divisorLabel: "Divisor",
     wave: (n) => `Wave ${n}`,
@@ -123,15 +123,15 @@ export const en: Strings = {
     shieldPrompt: (n) => `Shield ${n} \u00f7 ?`,
     pickTarget: "Select an asteroid",
     waveClear: "Wave cleared!",
-    waveClearHint: "Next wave brings bigger rocks that fall a little faster.",
+    waveClearHint: "The next wave has bigger rocks that fall a little faster.",
     nextWave: "Next wave",
     stationHit: "Station breached...",
-    stationHitHint: "Shield percent absorbs damage first, then health. Split rocks before they reach the station deck.",
+    stationHitHint: "Shield percent absorbs damage first, then health. Split rocks before they reach the deck.",
     difficultyHints: {
-      easy: "Very slow falls. Rocks deal half their number. A life restores 25% health.",
-      normal: "Steady falls. Rocks deal three quarters of their number. A correct divisor collects a shield or a life.",
-      hard: "Faster falls, larger numbers. Rocks deal their full number.",
-      hardcore: "Rocks deal one and a half times their number as damage. Type a divisor, then Fire or Enter.",
+      easy: "Very slow falls. Rocks deal half their number as damage. A life restores 25% health.",
+      normal: "Steady falls. Rocks deal three quarters of their number as damage. A correct divisor collects a shield or a life.",
+      hard: "Faster falls, larger numbers. Rocks deal their full number as damage.",
+      hardcore: "Rocks deal one and a half times their number as damage. Type a divisor, then press Fire or Enter.",
     },
   },
 };

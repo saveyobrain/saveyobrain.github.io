@@ -41,7 +41,7 @@ import {
   type BodyVisual,
   type ShotVisual,
 } from "./render";
-import { incomingMarker, isFullyVisible, projectToScreen } from "./spawn";
+import { aimRadius, incomingMarker, isFullyVisible, projectToScreen } from "./spawn";
 import {
   answerMode,
   hazardSpawnBlocked,
@@ -222,14 +222,13 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     return bodies.filter((b) => b.kind === "asteroid" && !b.burning);
   }
 
-  /** An asteroid still crossing the viewport edge cannot be selected or shot. */
+  /** A target can be hit once its numbered icon is fully inside the viewport. */
   function canAim(b: Body): boolean {
     if (b.burning) return false;
-    if (b.kind === "asteroid" && !isFullyVisible(b, view.playFrustum())) return false;
-    return true;
+    return isFullyVisible(b, view.playFrustum(), aimRadius(b.kind));
   }
 
-  /** Rocks plus pickups the player can aim at. Incoming asteroids are left out. */
+  /** Rocks plus pickups whose numbered icon is fully in view. */
   function aimable(): Body[] {
     return bodies.filter(canAim);
   }
@@ -479,12 +478,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     const lines = [
       strings.difficultyLine(strings.difficulty[difficulty]),
       t.introGoal,
-      t.introRules,
+      ...t.introRules,
     ];
-    if (wave === 1 || !sessionStorage.getItem("lup-controls-seen")) {
-      lines.push(typedAnswer() ? t.controlsEntry : t.controls);
-    }
-    sessionStorage.setItem("lup-controls-seen", "1");
     openModal({
       title: t.wave(wave),
       lines,
@@ -872,7 +867,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     syncIncoming();
   }
 
-  /** Red arrows for asteroids that are not fully inside the viewport yet. */
+  /** Red arrows for asteroids whose number circle is not fully inside the viewport yet. */
   function syncIncoming(): void {
     incomingLayer.replaceChildren();
     if (state !== "playing") return;
@@ -883,7 +878,7 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     const height = rect.height;
     if (width < 2 || height < 2) return;
     for (const body of bodies) {
-      if (body.kind !== "asteroid" || body.burning || isFullyVisible(body, frustum)) continue;
+      if (body.kind !== "asteroid" || body.burning || isFullyVisible(body, frustum, aimRadius(body.kind))) continue;
       const screen = projectToScreen(body, cam, width, height);
       const marker = incomingMarker(screen, width, height);
       const arrow = h("span", { class: "lup-incoming-arrow" });

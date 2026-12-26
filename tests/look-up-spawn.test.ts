@@ -10,7 +10,11 @@ import {
   SPLIT_SEPARATION,
   approachSpeedScale,
   barrelPitch,
+  BADGE_RADIUS,
+  LIFE_ICON_RADIUS,
+  SHIELD_ICON_RADIUS,
   VISIBLE_RADIUS,
+  aimRadius,
   frustumAtPlane,
   incomingMarker,
   isFullyVisible,
@@ -170,14 +174,31 @@ describe("look-up spawn", () => {
     expect(barrelPitch(0.45, 0.55, -6, 1, -1)).toBeLessThan(0);
   });
 
-  it("treats a rock as incoming until its whole body is inside the frustum", () => {
+  it("lets a rock be aimed once its number circle is inside the frustum", () => {
     const frustum = frustumAtPlane(CAMERA.distance, CAMERA.fov, 16 / 10, CAMERA.centerY);
-    expect(isFullyVisible({ x: 0, y: frustum.centerY }, frustum)).toBe(true);
+    expect(isFullyVisible({ x: 0, y: frustum.centerY }, frustum, BADGE_RADIUS)).toBe(true);
     const top = frustum.centerY + frustum.halfH;
-    expect(isFullyVisible({ x: 0, y: top + 0.2 }, frustum)).toBe(false);
-    expect(isFullyVisible({ x: 0, y: top - VISIBLE_RADIUS + 0.2 }, frustum)).toBe(false);
-    expect(isFullyVisible({ x: 0, y: top - VISIBLE_RADIUS - 0.05 }, frustum)).toBe(true);
-    expect(isFullyVisible({ x: frustum.halfW - VISIBLE_RADIUS + 0.2, y: frustum.centerY }, frustum)).toBe(false);
+    expect(isFullyVisible({ x: 0, y: top + 0.2 }, frustum, BADGE_RADIUS)).toBe(false);
+    // Body still crosses the edge, but the number circle is fully in view.
+    expect(isFullyVisible({ x: 0, y: top - VISIBLE_RADIUS + 0.2 }, frustum, BADGE_RADIUS)).toBe(true);
+    expect(isFullyVisible({ x: 0, y: top - BADGE_RADIUS + 0.05 }, frustum, BADGE_RADIUS)).toBe(false);
+    expect(isFullyVisible({ x: 0, y: top - BADGE_RADIUS - 0.05 }, frustum, BADGE_RADIUS)).toBe(true);
+    expect(isFullyVisible({ x: frustum.halfW - BADGE_RADIUS + 0.05, y: frustum.centerY }, frustum, BADGE_RADIUS)).toBe(
+      false,
+    );
+  });
+
+  it("keeps a shield or life unaimable until its numbered icon is fully in view", () => {
+    const frustum = frustumAtPlane(CAMERA.distance, CAMERA.fov, 16 / 10, CAMERA.centerY);
+    const top = frustum.centerY + frustum.halfH;
+    expect(aimRadius("asteroid")).toBe(BADGE_RADIUS);
+    expect(aimRadius("life")).toBe(LIFE_ICON_RADIUS);
+    expect(aimRadius("shield")).toBe(SHIELD_ICON_RADIUS);
+    expect(isFullyVisible({ x: 0, y: top - SHIELD_ICON_RADIUS + 0.05 }, frustum, SHIELD_ICON_RADIUS)).toBe(false);
+    expect(isFullyVisible({ x: 0, y: top - SHIELD_ICON_RADIUS - 0.05 }, frustum, SHIELD_ICON_RADIUS)).toBe(true);
+    expect(isFullyVisible({ x: 0, y: top - LIFE_ICON_RADIUS + 0.05 }, frustum, LIFE_ICON_RADIUS)).toBe(false);
+    expect(isFullyVisible({ x: 0, y: top - LIFE_ICON_RADIUS - 0.05 }, frustum, LIFE_ICON_RADIUS)).toBe(true);
+    expect(isFullyVisible({ x: frustum.halfW + 0.2, y: frustum.centerY }, frustum, SHIELD_ICON_RADIUS)).toBe(false);
   });
 
   it("points an incoming marker at a rock above the viewport", () => {
