@@ -302,6 +302,40 @@ export function isFullyVisible(p: { x: number; y: number }, f: PlayFrustum, radi
   );
 }
 
+export interface ScreenRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** World radius to CSS pixels at depth `z`. Matches `projectToScreen`. */
+export function screenRadius(worldRadius: number, z: number, camera: CameraPose, height: number): number {
+  const relZ = z - camera.z;
+  const tan = Math.tan(camera.fov * 0.5);
+  if (relZ <= 0.05 || tan <= 0 || height <= 0) return 0;
+  return (worldRadius / relZ / tan) * (height * 0.5);
+}
+
+/** True when a screen circle overlaps a HUD pill, including `pad` pixels of gap. */
+export function circleOverlapsRect(
+  cx: number,
+  cy: number,
+  radius: number,
+  rect: ScreenRect,
+  pad = 0,
+): boolean {
+  const left = rect.left - pad;
+  const top = rect.top - pad;
+  const right = rect.right + pad;
+  const bottom = rect.bottom + pad;
+  const nearestX = Math.max(left, Math.min(cx, right));
+  const nearestY = Math.max(top, Math.min(cy, bottom));
+  const dx = cx - nearestX;
+  const dy = cy - nearestY;
+  return dx * dx + dy * dy < radius * radius;
+}
+
 export interface CameraPose {
   x: number;
   y: number;

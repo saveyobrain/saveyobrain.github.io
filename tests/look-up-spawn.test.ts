@@ -15,9 +15,11 @@ import {
   SHIELD_ICON_RADIUS,
   VISIBLE_RADIUS,
   aimRadius,
+  circleOverlapsRect,
   frustumAtPlane,
   incomingMarker,
   isFullyVisible,
+  screenRadius,
   isInsideFrustum,
   projectToScreen,
   pickApproachSpawn,
@@ -199,6 +201,15 @@ describe("look-up spawn", () => {
     expect(isFullyVisible({ x: 0, y: top - LIFE_ICON_RADIUS + 0.05 }, frustum, LIFE_ICON_RADIUS)).toBe(false);
     expect(isFullyVisible({ x: 0, y: top - LIFE_ICON_RADIUS - 0.05 }, frustum, LIFE_ICON_RADIUS)).toBe(true);
     expect(isFullyVisible({ x: frustum.halfW + 0.2, y: frustum.centerY }, frustum, SHIELD_ICON_RADIUS)).toBe(false);
+  });
+
+  it("treats a number circle as hidden while it overlaps a HUD pill", () => {
+    const pill = { left: 12, top: 10, right: 92, bottom: 42 };
+    expect(circleOverlapsRect(52, 26, 18, pill, 4)).toBe(true);
+    expect(circleOverlapsRect(52, 80, 18, pill, 4)).toBe(false);
+    expect(circleOverlapsRect(140, 26, 18, pill, 4)).toBe(false);
+    const camera = { x: 0, y: CAMERA.centerY, z: -CAMERA.distance, fov: CAMERA.fov };
+    expect(screenRadius(BADGE_RADIUS, 0, camera, 800)).toBeGreaterThan(20);
   });
 
   it("points an incoming marker at a rock above the viewport", () => {

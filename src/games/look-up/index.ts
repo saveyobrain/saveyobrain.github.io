@@ -41,7 +41,14 @@ import {
   type BodyVisual,
   type ShotVisual,
 } from "./render";
-import { aimRadius, incomingMarker, isFullyVisible, projectToScreen } from "./spawn";
+import {
+  aimRadius,
+  circleOverlapsRect,
+  incomingMarker,
+  isFullyVisible,
+  projectToScreen,
+  screenRadius,
+} from "./spawn";
 import {
   answerMode,
   hazardSpawnBlocked,
@@ -222,10 +229,36 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     return bodies.filter((b) => b.kind === "asteroid" && !b.burning);
   }
 
-  /** A target can be hit once its numbered icon is fully inside the viewport. */
+  /** Wave, difficulty, score, and menu pills that can cover a number. */
+  function hudPills(): { left: number; top: number; right: number; bottom: number }[] {
+    const canvasRect = canvas.getBoundingClientRect();
+    return [...hud.el.querySelectorAll(".hud-top .hud-level, .hud-top .hud-solves, .hud-top .hud-menu")].map((el) => {
+      const box = el.getBoundingClientRect();
+      return {
+        left: box.left - canvasRect.left,
+        top: box.top - canvasRect.top,
+        right: box.right - canvasRect.left,
+        bottom: box.bottom - canvasRect.top,
+      };
+    });
+  }
+
+  /** Number circle is on screen and not hidden under a top HUD pill. */
+  function numberReadable(b: Body): boolean {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return false;
+    const cam = view.cameraPose();
+    // The badge sits a little toward the camera, so it draws slightly larger.
+    const screen = projectToScreen({ x: b.x, y: b.y, z: b.z - 0.45 }, cam, rect.width, rect.height);
+    const radius = screenRadius(aimRadius(b.kind), b.z - 0.45, cam, rect.height);
+    return hudPills().every((pill) => !circleOverlapsRect(screen.x, screen.y, radius, pill, 4));
+  }
+
+  /** A target can be hit once its numbered icon is fully in view and clear of the HUD. */
   function canAim(b: Body): boolean {
     if (b.burning) return false;
-    return isFullyVisible(b, view.playFrustum(), aimRadius(b.kind));
+    if (!isFullyVisible(b, view.playFrustum(), aimRadius(b.kind))) return false;
+    return numberReadable(b);
   }
 
   /** Rocks plus pickups whose numbered icon is fully in view. */
@@ -867,18 +900,17 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     syncIncoming();
   }
 
-  /** Red arrows for asteroids whose number circle is not fully inside the viewport yet. */
+  /** Red arrows for asteroids whose number is not yet readable. */
   function syncIncoming(): void {
     incomingLayer.replaceChildren();
     if (state !== "playing") return;
-    const frustum = view.playFrustum();
     const cam = view.cameraPose();
     const rect = canvas.getBoundingClientRect();
     const width = rect.width;
     const height = rect.height;
     if (width < 2 || height < 2) return;
     for (const body of bodies) {
-      if (body.kind !== "asteroid" || body.burning || isFullyVisible(body, frustum, aimRadius(body.kind))) continue;
+      if (body.kind !== "asteroid" || body.burning || canAim(body)) continue;
       const screen = projectToScreen(body, cam, width, height);
       const marker = incomingMarker(screen, width, height);
       const arrow = h("span", { class: "lup-incoming-arrow" });
