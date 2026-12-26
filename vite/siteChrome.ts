@@ -239,7 +239,7 @@ export function renderGameDocument(base: string, locale: LocaleCode, gameId: str
   const description = copy.description;
   const canonical = absoluteLocaleUrl(SITE_ORIGIN, logicalPath, locale);
   const hreflang = renderHreflangLinks(logicalPath);
-  const theme = gameId === "look-up" ? "#061018" : "#fff4dc";
+  const theme = gameId === "look-up" ? "#061018" : gameId === "warehouse-math" ? "#f3e4c4" : "#fff4dc";
 
   return `<!doctype html>
 <html lang="${escapeAttr(LOCALES[locale].htmlLang)}">

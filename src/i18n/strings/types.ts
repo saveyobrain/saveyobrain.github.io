@@ -113,4 +113,33 @@ export interface Strings {
     stationHitHint: string;
     difficultyHints: Record<Exclude<Difficulty, "custom">, string>;
   };
+
+  warehouseMath: {
+    title: string;
+    pageTitle: string;
+    description: string;
+    introGoal: string;
+    controls: string;
+    order: (n: number) => string;
+    orderOf: (n: number, total: number) => string;
+    levelComplete: (n: number) => string;
+    loadedOf: (good: string, loaded: number, need: number) => string;
+    boxLabel: (good: string, amount: number) => string;
+    warehouseLabel: string;
+    warehouseTitle: string;
+    loadHint: string;
+    wrongGood: string;
+    tooMuch: string;
+    nextTruck: string;
+    thanks: readonly [string, string, string];
+    goods: {
+      milk: string;
+      apples: string;
+      bread: string;
+      eggs: string;
+      cheese: string;
+      juice: string;
+    };
+    difficultyHints: Record<"easy" | "normal" | "hard", string>;
+  };
 }

@@ -13,6 +13,12 @@ export const GAMES: readonly Omit<GameModule, "title" | "description">[] = [
     color: "#5ec8ff",
     load: () => import("../games/look-up/index").then((m) => m.runtime),
   },
+  {
+    id: "warehouse-math",
+    icon: "\u{1F69A}",
+    color: "#e09a2b",
+    load: () => import("../games/warehouse-math/index").then((m) => m.runtime),
+  },
 ];
 
 export function findGame(id: string): (typeof GAMES)[number] | undefined {
