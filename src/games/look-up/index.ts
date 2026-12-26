@@ -479,12 +479,8 @@ function start(ctx: GameContext, options: StartOptions): GameInstance {
     const lines = [
       strings.difficultyLine(strings.difficulty[difficulty]),
       t.introGoal,
-      t.introRules,
+      ...t.introRules,
     ];
-    if (wave === 1 || !sessionStorage.getItem("lup-controls-seen")) {
-      lines.push(typedAnswer() ? t.controlsEntry : t.controls);
-    }
-    sessionStorage.setItem("lup-controls-seen", "1");
     openModal({
       title: t.wave(wave),
       lines,

@@ -103,12 +103,12 @@ export const en: Strings = {
     // Later, if enemies are added: "Break asteroids and enemies."
     description: "Protect the space station. Pick correct divisors. Break asteroids.",
     introGoal: "Numbered asteroids fall toward the station. Split them with the cannons before they hit the deck.",
-    introRules:
-      "Pick a proper divisor D of N (not 1, not N). A hit splits the rock into D pieces labeled N\u00f7D. Odd primes burn safely. Wrong picks ricochet. Collect a numbered shield or life with a proper divisor, or by letting it land on the station. Health starts at 100%. Damage is a share of the rock number: half on Easy, three quarters on Normal, the full number on Hard, and one and a half times on Hardcore. Shield percent is spent first, then health. A shield adds 25% (max 150%). A life adds 25% health (max 100%). A rock not fully in view is marked Target incoming and cannot be fired on.",
-    controls:
-      "Rocks are targeted before shields and lives. The closest fully visible rock stays selected until it is gone. Next is the rock with the biggest number. A shield or life is targeted only when no rock can be aimed. Tap a rock, shield, or life, or use arrows. Answer with keys 1-4 or a tap. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
-    controlsEntry:
-      "Rocks are targeted before shields and lives. The closest fully visible rock stays selected until it is gone. Next is the rock with the biggest number. A shield or life is targeted only when no rock can be aimed. Tap a rock, shield, or life, or use arrows. Type a divisor and press Fire or Enter. A correct divisor splits a rock or collects a shield or life. Menu: Esc.",
+    introRules: [
+      "Pick the biggest divisor of the target number. A smaller divisor leaves pieces you still have to split. A 2 or an odd prime burns safely.",
+      "The game picks a target for you. Click or tap a target to hit it first.",
+      "Collect a life to restore station health, or let it land on the station. Collect a shield the same way for extra protection.",
+      "Menu: Esc.",
+    ],
     fire: "Fire",
     divisorLabel: "Divisor",
     wave: (n) => `Wave ${n}`,

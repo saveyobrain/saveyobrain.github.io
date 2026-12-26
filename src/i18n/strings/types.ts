@@ -87,10 +87,8 @@ export interface Strings {
     pageTitle: string;
     description: string;
     introGoal: string;
-    introRules: string;
-    controls: string;
-    /** Hardcore: type a divisor instead of picking 1–4. */
-    controlsEntry: string;
+    /** Short intro lines shown on the wave card. */
+    introRules: string[];
     fire: string;
     divisorLabel: string;
     wave: (n: number) => string;
